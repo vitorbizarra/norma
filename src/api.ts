@@ -1,0 +1,82 @@
+// Ponte com o Rust. Fora do Tauri (vite no navegador, para desenvolver a
+// interface) os documentos ficam no localStorage e a prévia não existe.
+import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import type { DocSummary, NormaDoc } from "./types";
+import type { ExportModel } from "./export/model";
+
+export const inTauri = "__TAURI_INTERNALS__" in window;
+
+const LS = "norma.docs";
+const lsAll = (): Record<string, NormaDoc> => JSON.parse(localStorage.getItem(LS) ?? "{}");
+const summary = (d: NormaDoc): DocSummary => ({
+  id: d.id,
+  title: d.meta.title,
+  template: d.template,
+  updatedAt: d.updatedAt,
+});
+
+export async function listDocuments(): Promise<DocSummary[]> {
+  const list = inTauri ? await invoke<DocSummary[]>("list_documents") : Object.values(lsAll()).map(summary);
+  return list.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function loadDocument(id: string): Promise<NormaDoc> {
+  if (inTauri) return invoke<NormaDoc>("load_document", { id });
+  const doc = lsAll()[id];
+  if (!doc) throw new Error("Documento não encontrado");
+  return doc;
+}
+
+export async function saveDocument(doc: NormaDoc): Promise<void> {
+  if (inTauri) return invoke("save_document", { id: doc.id, doc });
+  localStorage.setItem(LS, JSON.stringify({ ...lsAll(), [doc.id]: doc }));
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  if (inTauri) return invoke("delete_document", { id });
+  const all = lsAll();
+  delete all[id];
+  localStorage.setItem(LS, JSON.stringify(all));
+}
+
+export async function renderPages(model: ExportModel): Promise<string[]> {
+  if (!inTauri) throw new Error("A prévia paginada só funciona no aplicativo.");
+  return invoke<string[]>("render_pages", { model: JSON.stringify(model) });
+}
+
+const safeName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 80) || "documento";
+
+function download(bytes: Uint8Array, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Pergunta onde salvar; devolve o caminho escolhido, ou null se cancelou. */
+async function askPath(title: string, ext: "pdf" | "docx"): Promise<string | null> {
+  return save({
+    defaultPath: `${safeName(title)}.${ext}`,
+    filters: [{ name: ext === "pdf" ? "PDF" : "Documento do Word", extensions: [ext] }],
+  });
+}
+
+export async function exportPdf(model: ExportModel): Promise<string | null> {
+  if (!inTauri) throw new Error("A exportação em PDF só funciona no aplicativo.");
+  const path = await askPath(model.meta.title, "pdf");
+  if (!path) return null;
+  await invoke("export_pdf", { model: JSON.stringify(model), path });
+  return path;
+}
+
+export async function exportDocx(title: string, bytes: Uint8Array): Promise<string | null> {
+  if (!inTauri) {
+    download(bytes, `${safeName(title)}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    return "Downloads";
+  }
+  const path = await askPath(title, "docx");
+  if (!path) return null;
+  await invoke("write_file", { path, bytes: Array.from(bytes) });
+  return path;
+}
