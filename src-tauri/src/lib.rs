@@ -1,0 +1,120 @@
+mod typeset;
+
+use std::fs;
+use std::path::PathBuf;
+
+use serde::Serialize;
+use serde_json::Value;
+use tauri::{AppHandle, Manager};
+
+/// Documentos salvos como JSON, um arquivo por documento, na pasta de dados do app.
+fn documents_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("documents");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+/// Só aceita ids no formato UUID, para o nome do arquivo não sair da pasta.
+fn document_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    let valid = !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    if !valid {
+        return Err("Identificador de documento inválido".into());
+    }
+    Ok(documents_dir(app)?.join(format!("{id}.json")))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DocSummary {
+    id: String,
+    title: String,
+    template: String,
+    updated_at: f64,
+}
+
+#[tauri::command]
+fn list_documents(app: AppHandle) -> Result<Vec<DocSummary>, String> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(documents_dir(&app)?).map_err(|e| e.to_string())?.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(&path) else { continue };
+        let Ok(doc) = serde_json::from_str::<Value>(&text) else { continue };
+        out.push(DocSummary {
+            id: doc["id"].as_str().unwrap_or_default().to_string(),
+            title: doc["meta"]["title"].as_str().unwrap_or_default().to_string(),
+            template: doc["template"].as_str().unwrap_or_default().to_string(),
+            updated_at: doc["updatedAt"].as_f64().unwrap_or_default(),
+        });
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+fn load_document(app: AppHandle, id: String) -> Result<Value, String> {
+    let text = fs::read_to_string(document_path(&app, &id)?).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn save_document(app: AppHandle, id: String, doc: Value) -> Result<(), String> {
+    let path = document_path(&app, &id)?;
+    let tmp = path.with_extension("json.tmp");
+    let text = serde_json::to_string(&doc).map_err(|e| e.to_string())?;
+    // Grava ao lado e troca, para uma queda no meio não corromper o documento.
+    fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn delete_document(app: AppHandle, id: String) -> Result<(), String> {
+    let path = document_path(&app, &id)?;
+    if path.exists() {
+        fs::remove_file(path).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn render_pages(model: String) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || typeset::svg_pages(model))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn export_pdf(model: String, path: String) -> Result<(), String> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || typeset::pdf(model))
+        .await
+        .map_err(|e| e.to_string())??;
+    fs::write(path, bytes).map_err(|e| format!("Não foi possível salvar o arquivo: {e}"))
+}
+
+/// Grava um arquivo exportado (DOCX) no caminho que o usuário escolheu.
+#[tauri::command]
+fn write_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    fs::write(path, bytes).map_err(|e| format!("Não foi possível salvar o arquivo: {e}"))
+}
+
+pub fn run() {
+    typeset::warm_up();
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            list_documents,
+            load_document,
+            save_document,
+            delete_document,
+            render_pages,
+            export_pdf,
+            write_file
+        ])
+        .run(tauri::generate_context!())
+        .expect("erro ao iniciar o Norma");
+}
