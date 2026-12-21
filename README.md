@@ -10,10 +10,15 @@ Editor de texto acadêmico em que o padrão já é a ABNT. Feito com Tauri 2, Re
 - **Sumário automático** (NBR 6027), com os números das páginas.
 - **Numeração de páginas**: a contagem começa na folha de rosto e o número só aparece a partir da introdução, no canto superior direito.
 - **Elementos pré-textuais** montados a partir dos dados do trabalho: capa, folha de rosto, folha de aprovação, dedicatória, agradecimentos, epígrafe, resumo e abstract.
-- **Referências** (NBR 6023) para livro, capítulo, artigo, trabalho acadêmico e página da internet, em ordem alfabética.
+- **Referências** (NBR 6023) para livro, capítulo, artigo, trabalho acadêmico e página da internet, ou em texto livre, em ordem alfabética.
 - **Citações** (NBR 10520:2023 ou 2002) ligadas às referências: se a referência muda, a citação muda junto. Citação longa com recuo de 4 cm.
-- **Modelos**: TCC, monografia, dissertação, tese e trabalho de disciplina.
-- **Exportação**: PDF (diagramado pelo Typst, igual à prévia) e DOCX (estilos de título do Word, sumário como campo).
+- **Notas de rodapé** com numeração automática, em fonte menor e espaço simples.
+- **Ilustrações e tabelas** (figura, gráfico, fotografia, mapa, esquema, fluxograma, quadro e tabela), cada tipo com numeração própria, identificação acima e fonte abaixo. Tabelas seguem o padrão do IBGE, sem bordas laterais, e quadros têm todas as bordas.
+- **Listas de ilustrações e de tabelas**, uma para cada tipo usado no texto, antes do sumário.
+- **Apêndices e anexos** (APÊNDICE A – …, ANEXO A – …), depois das referências e no sumário.
+- **Modelos**: TCC, monografia, dissertação, tese, trabalho de disciplina e artigo científico (NBR 6022: título, título em língua estrangeira, autoria com nota, resumos e texto na mesma sequência).
+- **Abrir .docx**: um arquivo do Word vira um documento do Norma. O texto começa na introdução e os títulos perdem a numeração manual. Resumo e abstract vão para os dados do trabalho, as referências entram como texto livre, e figuras, tabelas (com legenda e fonte) e notas de rodapé são reconhecidas.
+- **Exportação**: PDF (diagramado pelo Typst, igual à prévia) e DOCX (estilos de título, sumário e listas como campos do Word, legendas com SEQ, notas de rodapé nativas).
 - Tema claro e escuro, menu lateral recolhível (Ctrl+\\) com os documentos recentes e salvamento automático.
 
 ## Desenvolvimento
