@@ -3,13 +3,15 @@ import type { Editor as TEditor } from "@tiptap/react";
 import { ChevronDown, Minus, PanelLeftOpen, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, saveDocument } from "./api";
-import { newDocument } from "./abnt/templates";
+import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
+import { NoteDialog } from "./components/NoteDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
 import { docStore } from "./docStore";
 import { Editor } from "./editor/Editor";
 import { citationEvents } from "./editor/extensions";
+import { footnoteEvents } from "./editor/nodes";
 import { toExportModel } from "./export/model";
 import { DataPanel } from "./panels/DataPanel";
 import { PreviewPanel } from "./panels/PreviewPanel";
@@ -31,6 +33,7 @@ const initialTheme = (): Theme =>
   (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
 type CitationState = { pos: number | null; initial?: CitationValue } | null;
+type NoteState = { pos: number | null; text: string } | null;
 
 export default function App() {
   const [docs, setDocs] = useState<DocSummary[]>([]);
@@ -41,6 +44,9 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [picking, setPicking] = useState(false);
   const [citation, setCitation] = useState<CitationState>(null);
+  const [note, setNote] = useState<NoteState>(null);
+  const [importing, setImporting] = useState(false);
+  const docxInput = useRef<HTMLInputElement>(null);
   const [zoom, setZoom] = useState(1);
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
@@ -79,7 +85,7 @@ export default function App() {
     async (id: string) => {
       flush();
       try {
-        setDoc(await loadDocument(id));
+        setDoc(normalizeDoc(await loadDocument(id)));
         localStorage.setItem("norma.last", id);
       } catch (e) {
         setToast({ text: `Não foi possível abrir: ${e}`, error: true });
@@ -167,6 +173,49 @@ export default function App() {
     setCitation(null);
   };
 
+  // Notas de rodapé: inserir na seleção ou editar uma existente (duplo clique).
+  const openNote = useCallback(() => {
+    setView("write");
+    setNote({ pos: null, text: "" });
+  }, []);
+  useEffect(() => {
+    footnoteEvents.onEdit = (pos) => {
+      const node = editor?.state.doc.nodeAt(pos);
+      if (node?.type.name === "footnote") setNote({ pos, text: node.attrs.text });
+    };
+  }, [editor]);
+  const submitNote = (text: string) => {
+    if (!editor || !note) return;
+    if (note.pos === null) editor.chain().focus().insertFootnote(text).run();
+    else editor.chain().focus().setNodeSelection(note.pos).updateAttributes("footnote", { text }).run();
+    setNote(null);
+  };
+  const removeNote = () => {
+    if (editor && note?.pos != null) editor.chain().focus().setNodeSelection(note.pos).deleteSelection().run();
+    setNote(null);
+  };
+
+  // Abrir um .docx: vira um documento novo do Norma.
+  const importFile = async (file: File) => {
+    flush();
+    setImporting(true);
+    try {
+      const { importDocx } = await import("./import/docx");
+      const { doc: d, notes } = await importDocx(await file.arrayBuffer(), file.name);
+      await saveDocument(d);
+      setDocs((list) => [{ id: d.id, title: d.meta.title, template: d.template, updatedAt: d.updatedAt }, ...list]);
+      setDoc(d);
+      localStorage.setItem("norma.last", d.id);
+      setPicking(false);
+      setView("write");
+      setToast({ text: ["Documento importado.", ...notes].join(" ") });
+    } catch (e) {
+      setToast({ text: `Não foi possível abrir o arquivo: ${e instanceof Error ? e.message : e}`, error: true });
+    } finally {
+      setImporting(false);
+    }
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -176,6 +225,12 @@ export default function App() {
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "c" && doc) {
         e.preventDefault();
         openCitation();
+      } else if (mod && e.altKey && e.key.toLowerCase() === "f" && doc) {
+        e.preventDefault();
+        openNote();
+      } else if (mod && e.key.toLowerCase() === "o" && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        docxInput.current?.click();
       } else if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)));
@@ -188,7 +243,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doc, openCitation]);
+  }, [doc, openCitation, openNote]);
 
   const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
 
@@ -221,6 +276,7 @@ export default function App() {
         onToggle={() => setSidebarOpen(false)}
         onOpen={open}
         onNew={() => setPicking(true)}
+        onImport={() => docxInput.current?.click()}
         onDelete={remove}
         onTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
       />
@@ -288,6 +344,9 @@ export default function App() {
               <h1>Comece um trabalho</h1>
               <p>Escolha um modelo. Margens, fontes, espaçamentos, numeração e sumário já seguem a ABNT.</p>
               <TemplatePicker onPick={create} />
+              <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
+                {importing ? "Importando…" : "Ou abra um arquivo do Word (.docx) que você já começou"}
+              </button>
             </div>
           </div>
         ) : view === "write" ? (
@@ -296,9 +355,12 @@ export default function App() {
             content={doc.body}
             settings={doc.settings}
             zoom={zoom}
+            article={isArticle(doc)}
             onChange={onBodyChange}
             onEditor={setEditor}
             onInsertCitation={openCitation}
+            onInsertFootnote={openNote}
+            onError={(text) => setToast({ text, error: true })}
           />
         ) : view === "data" ? (
           <DataPanel doc={doc} onChange={update} />
@@ -319,9 +381,34 @@ export default function App() {
               </button>
             </div>
             <TemplatePicker onPick={create} />
+            <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
+              {importing ? "Importando…" : "Abrir um arquivo do Word (.docx)"}
+            </button>
           </div>
         </div>
       )}
+
+      {note && (
+        <NoteDialog
+          initial={note.text}
+          editing={note.pos !== null}
+          onSubmit={submitNote}
+          onRemove={note.pos !== null ? removeNote : undefined}
+          onClose={() => setNote(null)}
+        />
+      )}
+
+      <input
+        ref={docxInput}
+        type="file"
+        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) importFile(file);
+        }}
+      />
 
       {citation && doc && (
         <CitationDialog

@@ -1,4 +1,4 @@
-import { FileText, Moon, PanelLeftClose, Plus, Sun, Trash2 } from "lucide-react";
+import { FileText, FolderOpen, Moon, PanelLeftClose, Plus, Sun, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { templateById } from "../abnt/templates";
 import type { DocSummary } from "../types";
@@ -11,6 +11,7 @@ interface Props {
   onToggle: () => void;
   onOpen: (id: string) => void;
   onNew: () => void;
+  onImport: () => void;
   onDelete: (id: string) => void;
   onTheme: () => void;
 }
@@ -23,7 +24,7 @@ const when = (ms: number) => {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 };
 
-export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onDelete, onTheme }: Props) {
+export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onImport, onDelete, onTheme }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
@@ -37,6 +38,9 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
 
       <button type="button" className="new-doc" onClick={onNew}>
         <Plus size={16} strokeWidth={1.8} /> Novo documento
+      </button>
+      <button type="button" className="open-doc" onClick={onImport} title="Abrir arquivo do Word (Ctrl+O)">
+        <FolderOpen size={15} strokeWidth={1.7} /> Abrir .docx
       </button>
 
       <div className="sidebar-label">Recentes</div>

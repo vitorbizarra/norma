@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { buildNature, templateById } from "../abnt/templates";
+import { buildNature, isArticle, templateById } from "../abnt/templates";
 import type { Meta, NormaDoc, Sections, Settings } from "../types";
 
 interface Props {
@@ -71,7 +71,87 @@ export function DataPanel({ doc, onChange }: Props) {
     );
   }
 
+  const formatting = (
+    <section className="group">
+      <h2>Formatação</h2>
+      <p className="group-hint">
+        Margens (3 cm superior e esquerda, 2 cm inferior e direita), espaçamento 1,5 e papel A4 seguem a NBR 14724 e
+        não mudam.
+      </p>
+      <div className="setting-row">
+        <span>Fonte</span>
+        {segmented(doc.settings.font, [["times", "Times New Roman"], ["arial", "Arial"]], (font) => setSettings({ font }))}
+      </div>
+      <div className="setting-row">
+        <span>Tamanho do texto</span>
+        {segmented(doc.settings.size, [[12, "12 pt"], [11, "11 pt"]], (size) => setSettings({ size }))}
+      </div>
+      <div className="setting-row">
+        <span>Citações longas e paginação</span>
+        {segmented(doc.settings.small, [[10, "10 pt"], [11, "11 pt"]], (small) => setSettings({ small }))}
+      </div>
+      <div className="setting-row">
+        <span>Recuo do parágrafo</span>
+        {segmented(doc.settings.indent, [[1.25, "1,25 cm"], [1.5, "1,5 cm"], [2, "2 cm"]], (indent) =>
+          setSettings({ indent }),
+        )}
+      </div>
+      <div className="setting-row">
+        <span>Autor nas citações</span>
+        {segmented(
+          doc.settings.citationStyle,
+          [["2023", "(Silva, 2020) — NBR 10520:2023"], ["2002", "(SILVA, 2020) — 2002"]],
+          (citationStyle) => setSettings({ citationStyle }),
+        )}
+      </div>
+    </section>
+  );
+
   const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+  const article = isArticle(doc);
+  const abstracts = (
+    <>
+      {toggle("abstractPt", "Resumo", article ? "Na língua do texto, de 100 a 250 palavras, seguido das palavras-chave." : "Em português, de 150 a 500 palavras, seguido das palavras-chave.", true)}
+      {doc.sections.abstractPt && (
+        <div className="nested">
+          {area("abstractPt", `Resumo (${words(m.abstractPt)} palavras)`, 7)}
+          {field("keywordsPt", "Palavras-chave", { placeholder: "Separadas por ponto e vírgula; termine com ponto." })}
+        </div>
+      )}
+      {toggle("abstractEn", "Abstract", "Resumo em língua estrangeira, com as keywords.", true)}
+      {doc.sections.abstractEn && (
+        <div className="nested">
+          {area("abstractEn", `Abstract (${words(m.abstractEn)} words)`, 7)}
+          {field("keywordsEn", "Keywords")}
+        </div>
+      )}
+    </>
+  );
+
+  if (article)
+    return (
+      <div className="panel-scroll">
+        <div className="panel">
+          <header className="panel-head">
+            <h1>Dados do artigo</h1>
+            <p>NBR 6022: título, autoria e resumos abrem a primeira página, seguidos do texto, sem capa nem sumário.</p>
+          </header>
+          <section className="group">
+            <h2>Identificação</h2>
+            {field("title", "Título")}
+            {field("subtitle", "Subtítulo", { hint: "Opcional. Aparece após dois-pontos, sem negrito." })}
+            {field("titleEn", "Título em língua estrangeira", { placeholder: "Opcional", hint: "Vai em itálico, logo abaixo do título." })}
+            {field("author", "Autor(a)", { placeholder: "Nome completo; vários autores separados por ponto e vírgula" })}
+            {area("authorNote", "Nota sobre a autoria", 2, "Breve currículo e contato, ex.: Graduanda em Direito pela Universidade X. E-mail: …")}
+          </section>
+          <section className="group">
+            <h2>Resumos</h2>
+            {abstracts}
+          </section>
+          {formatting}
+        </div>
+      </div>
+    );
 
   return (
     <div className="panel-scroll">
@@ -184,56 +264,12 @@ export function DataPanel({ doc, onChange }: Props) {
               {field("epigraphAuthor", "Autoria da epígrafe")}
             </div>
           )}
-          {toggle("abstractPt", "Resumo", "Em português, de 150 a 500 palavras, seguido das palavras-chave.", true)}
-          {doc.sections.abstractPt && (
-            <div className="nested">
-              {area("abstractPt", `Resumo (${words(m.abstractPt)} palavras)`, 7)}
-              {field("keywordsPt", "Palavras-chave", { placeholder: "Separadas por ponto e vírgula; termine com ponto." })}
-            </div>
-          )}
-          {toggle("abstractEn", "Abstract", "Resumo em língua estrangeira, com as keywords.", true)}
-          {doc.sections.abstractEn && (
-            <div className="nested">
-              {area("abstractEn", `Abstract (${words(m.abstractEn)} words)`, 7)}
-              {field("keywordsEn", "Keywords")}
-            </div>
-          )}
+          {abstracts}
+          {toggle("lists", "Listas de ilustrações e de tabelas", "Uma lista para cada tipo usado no texto (figuras, gráficos, quadros, tabelas…), antes do sumário.")}
           {toggle("toc", "Sumário", "Gerado a partir dos títulos das seções, com as páginas.", true)}
         </section>
 
-        <section className="group">
-          <h2>Formatação</h2>
-          <p className="group-hint">
-            Margens (3 cm superior e esquerda, 2 cm inferior e direita), espaçamento 1,5 e papel A4 seguem a NBR 14724 e
-            não mudam.
-          </p>
-          <div className="setting-row">
-            <span>Fonte</span>
-            {segmented(doc.settings.font, [["times", "Times New Roman"], ["arial", "Arial"]], (font) => setSettings({ font }))}
-          </div>
-          <div className="setting-row">
-            <span>Tamanho do texto</span>
-            {segmented(doc.settings.size, [[12, "12 pt"], [11, "11 pt"]], (size) => setSettings({ size }))}
-          </div>
-          <div className="setting-row">
-            <span>Citações longas e paginação</span>
-            {segmented(doc.settings.small, [[10, "10 pt"], [11, "11 pt"]], (small) => setSettings({ small }))}
-          </div>
-          <div className="setting-row">
-            <span>Recuo do parágrafo</span>
-            {segmented(doc.settings.indent, [[1.25, "1,25 cm"], [1.5, "1,5 cm"], [2, "2 cm"]], (indent) =>
-              setSettings({ indent }),
-            )}
-          </div>
-          <div className="setting-row">
-            <span>Autor nas citações</span>
-            {segmented(
-              doc.settings.citationStyle,
-              [["2023", "(Silva, 2020) — NBR 10520:2023"], ["2002", "(SILVA, 2020) — 2002"]],
-              (citationStyle) => setSettings({ citationStyle }),
-            )}
-          </div>
-        </section>
+        {formatting}
       </div>
     </div>
   );
