@@ -1,7 +1,12 @@
 //! Diagramação ABNT com Typst: o documento chega como JSON, o modelo
 //! `abnt.typ` o lê como dados e o Typst gera as páginas (PDF ou SVG).
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use serde_json::Value;
 
 use typst::diag::{FileError, FileResult, SourceDiagnostic};
 use typst::foundations::{Bytes, Datetime, Duration};
@@ -45,18 +50,26 @@ fn file_id(path: &str) -> FileId {
 
 struct NormaWorld {
     main: Source,
-    data_id: FileId,
-    data: Bytes,
+    /// O documento (/doc.json) e as imagens (/img/<nome>), por arquivo virtual.
+    files: HashMap<FileId, Bytes>,
 }
 
 impl NormaWorld {
-    fn new(doc_json: String) -> Self {
-        let main_id = file_id("/main.typ");
-        Self {
-            main: Source::new(main_id, TEMPLATE.to_string()),
-            data_id: file_id("/doc.json"),
-            data: Bytes::from_string(doc_json),
+    /// As imagens chegam em base64 no campo `images` do modelo; viram arquivos
+    /// virtuais, e o JSON segue sem elas.
+    fn new(doc_json: String) -> Result<Self, String> {
+        let mut model: Value = serde_json::from_str(&doc_json).map_err(|e| format!("Modelo inválido: {e}"))?;
+        let mut files = HashMap::new();
+        if let Some(Value::Object(images)) = model.as_object_mut().and_then(|m| m.remove("images")) {
+            for (name, data) in images {
+                let valid = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+                let Some(b64) = data.as_str().filter(|_| valid) else { continue };
+                let bytes = STANDARD.decode(b64).map_err(|e| format!("Imagem {name} inválida: {e}"))?;
+                files.insert(file_id(&format!("/img/{name}")), Bytes::new(bytes));
+            }
         }
+        files.insert(file_id("/doc.json"), Bytes::from_string(model.to_string()));
+        Ok(Self { main: Source::new(file_id("/main.typ"), TEMPLATE.to_string()), files })
     }
 }
 
@@ -82,8 +95,8 @@ impl World for NormaWorld {
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        if id == self.data_id {
-            Ok(self.data.clone())
+        if let Some(bytes) = self.files.get(&id) {
+            Ok(bytes.clone())
         } else if id == self.main.id() {
             Ok(Bytes::from_string(self.main.text().to_string()))
         } else {
@@ -109,7 +122,7 @@ fn describe(errors: &[SourceDiagnostic]) -> String {
 }
 
 fn compile(doc_json: String) -> Result<PagedDocument, String> {
-    let world = NormaWorld::new(doc_json);
+    let world = NormaWorld::new(doc_json)?;
     typst::compile::<PagedDocument>(&world)
         .output
         .map_err(|errors| format!("Falha ao diagramar o documento: {}", describe(&errors)))
@@ -141,11 +154,11 @@ mod tests {
     /// Diagrama os exemplos; com NORMA_PREVIEW_DIR definido, grava cada página em PNG.
     #[test]
     fn fixtures_compile() {
-        for name in ["sample", "template-tcc"] {
+        for name in ["sample", "template-tcc", "article", "full-tcc", "full-artigo"] {
             let path = format!("{}/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
             let json = std::fs::read_to_string(path).unwrap();
             let doc = compile_for_test(json.clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
-            assert!(doc.pages().len() >= 9, "{name}: {} páginas", doc.pages().len());
+            assert!(doc.pages().len() >= if name == "article" || name == "full-artigo" { 2 } else { 9 }, "{name}: {} páginas", doc.pages().len());
             assert!(pdf(json).unwrap().starts_with(b"%PDF"));
             if let Ok(dir) = std::env::var("NORMA_PREVIEW_DIR") {
                 let opts = typst_render::RenderOptions {

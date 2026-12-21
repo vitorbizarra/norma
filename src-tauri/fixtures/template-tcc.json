@@ -15,7 +15,9 @@
   "year": "2026",
   "advisor": "",
   "coadvisor": "",
-  "nature": "Trabalho de Conclusão de Curso apresentado ao Curso de … da Instituição, como requisito parcial para a obtenção do título de Bacharel em …."
+  "nature": "Trabalho de Conclusão de Curso apresentado ao Curso de … da Instituição, como requisito parcial para a obtenção do título de Bacharel em ….",
+  "titleEn": "",
+  "authorNote": ""
  },
  "pre": {
   "cover": true,
@@ -63,7 +65,8 @@
     "keywords": "keyword 1; keyword 2; keyword 3."
    }
   ],
-  "toc": true
+  "toc": true,
+  "lists": []
  },
  "body": [
   {
@@ -215,5 +218,8 @@
     "s": ", Rio de Janeiro, v. 10, n. 2, p. 33-45, mar. 2021. DOI: 10.1000/xyz. Disponível em: https://exemplo.org/a. Acesso em: 10 jan. 2024."
    }
   ]
- ]
+ ],
+ "layout": "academic",
+ "post": [],
+ "images": {}
 }
