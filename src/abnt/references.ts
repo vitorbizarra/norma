@@ -10,6 +10,8 @@ export interface Run {
   sup?: boolean;
   sub?: boolean;
   br?: boolean;
+  /** Nota de rodapé: o texto da nota, no ponto onde a chamada aparece. */
+  fn?: string;
 }
 
 export const REF_TYPES: { id: RefType; label: string }[] = [
@@ -18,6 +20,7 @@ export const REF_TYPES: { id: RefType; label: string }[] = [
   { id: "artigo", label: "Artigo de periódico" },
   { id: "academico", label: "TCC, dissertação ou tese" },
   { id: "site", label: "Página da internet" },
+  { id: "livre", label: "Outro (texto livre)" },
 ];
 
 const MONTHS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
@@ -45,6 +48,7 @@ export function emptyReference(type: RefType = "livro"): Reference {
     url: "",
     accessed: "",
     doi: "",
+    raw: "",
   };
 }
 
@@ -108,7 +112,16 @@ function imprint(city: string, publisher: string, year: string): string {
   return `${c}: ${p}, ${t(year) || "[s. d.]"}.`;
 }
 
+/** Referência em texto livre: negrito entre **asteriscos** vira destaque. */
+function rawRuns(raw: string): Run[] {
+  return t(raw)
+    .split(/(\*\*[^*]+\*\*)/)
+    .filter(Boolean)
+    .map((part) => (part.startsWith("**") && part.endsWith("**") ? { s: part.slice(2, -2), b: true } : { s: part }));
+}
+
 export function formatReference(r: Reference): Run[] {
+  if (r.type === "livre") return rawRuns(r.raw || "[Referência]");
   const { author, titleFirst } = entry(r);
   const out: Run[] = [];
   const push = (s: string) => s && out.push({ s });
@@ -211,7 +224,19 @@ function titleCase(s: string): string {
     .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toLocaleUpperCase("pt-BR"));
 }
 
+/** Ano da obra; no texto livre, o último ano que aparece nela. */
+export function refYear(r: Reference): string {
+  if (r.type !== "livre") return t(r.year);
+  return t(r.raw).match(/\b(1[5-9]|20)\d{2}\b/g)?.pop() ?? "";
+}
+
 function citationNames(r: Reference, style: CitationStyle, inParens: boolean): string {
+  if (r.type === "livre") {
+    // "SOBRENOME, Nome. Título…": a entrada vai até a primeira vírgula ou ponto.
+    const head = t(r.raw).replace(/\*\*/g, "").split(/[,.;]/)[0] ?? "";
+    const caps = inParens && style === "2002";
+    return caps ? upper(head) : titleCase(head);
+  }
   const ps = people(r.authors).map((p) => t(p.last));
   const caps = inParens && style === "2002";
   const fmt = (s: string) => (caps ? upper(s) : titleCase(s));
@@ -229,7 +254,7 @@ function citationNames(r: Reference, style: CitationStyle, inParens: boolean): s
 /** "(Silva; Souza, 2020, p. 15)" ou "Silva e Souza (2020, p. 15)". */
 export function formatCitation(r: Reference | undefined, mode: CitationMode, page: string, style: CitationStyle): string {
   if (!r) return "(referência removida)";
-  const year = t(r.year) || "[s. d.]";
+  const year = refYear(r) || "[s. d.]";
   const loc = t(page) ? `, ${/^\d/.test(t(page)) ? "p. " : ""}${t(page)}` : "";
   if (mode === "narrative") return `${citationNames(r, style, false)} (${year}${loc})`;
   return `(${citationNames(r, style, true)}, ${year}${loc})`;

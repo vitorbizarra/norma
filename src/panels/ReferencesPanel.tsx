@@ -67,6 +67,7 @@ const FIELDS: Record<RefType, [FieldKey, string, string?][]> = {
     ["url", "Disponível em"],
     ["accessed", "Acesso em"],
   ],
+  livre: [],
   site: [
     ["title", "Título da página"],
     ["publisher", "Site ou instituição responsável"],
@@ -117,8 +118,20 @@ function ReferenceForm({ initial, onSave, onCancel }: { initial: Reference; onSa
           </button>
         ))}
       </div>
-      <PeopleEditor label="Autores" people={r.authors} onChange={(authors) => set({ authors })} />
-      {r.type !== "capitulo" && (
+      {r.type === "livre" && (
+        <label className="field">
+          <span className="field-label">Referência</span>
+          <textarea
+            rows={3}
+            value={r.raw}
+            placeholder="SOBRENOME, Nome. **Título**: subtítulo. Local: Editora, ano."
+            onChange={(e) => set({ raw: e.target.value })}
+          />
+          <span className="field-hint">Escreva a referência completa. O trecho entre **asteriscos duplos** sai em negrito.</span>
+        </label>
+      )}
+      {r.type !== "livre" && <PeopleEditor label="Autores" people={r.authors} onChange={(authors) => set({ authors })} />}
+      {r.type !== "capitulo" && r.type !== "livre" && (
         <label className="field">
           <span className="field-label">Autor entidade</span>
           <input value={r.corporate} placeholder="Ex.: Instituto Brasileiro de Geografia e Estatística" onChange={(e) => set({ corporate: e.target.value })} />
