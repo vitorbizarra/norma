@@ -3,6 +3,8 @@ import type { Meta, NormaDoc, Sections, TemplateId } from "../types";
 
 interface Template {
   id: TemplateId;
+  /** Trabalho acadêmico (NBR 14724) ou artigo científico (NBR 6022). */
+  layout: "academic" | "article";
   name: string;
   description: string;
   /** Natureza do trabalho, com {curso}, {instituicao} e {titulo}. */
@@ -20,6 +22,7 @@ const ALL: Sections = {
   epigraph: false,
   abstractPt: true,
   abstractEn: true,
+  lists: true,
   toc: true,
 };
 
@@ -38,6 +41,7 @@ const RESEARCH_CHAPTERS: Template["chapters"] = [
 export const TEMPLATES: Template[] = [
   {
     id: "tcc",
+    layout: "academic",
     name: "TCC de graduação",
     description: "Trabalho de conclusão de curso, com capa, folha de rosto, resumo e sumário.",
     nature:
@@ -48,6 +52,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "monografia",
+    layout: "academic",
     name: "Monografia de especialização",
     description: "Pós-graduação lato sensu.",
     nature:
@@ -58,6 +63,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "dissertacao",
+    layout: "academic",
     name: "Dissertação de mestrado",
     description: "Pós-graduação stricto sensu, com folha de aprovação.",
     nature:
@@ -75,6 +81,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "tese",
+    layout: "academic",
     name: "Tese de doutorado",
     description: "Pós-graduação stricto sensu, com folha de aprovação.",
     nature:
@@ -92,6 +99,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "trabalho",
+    layout: "academic",
     name: "Trabalho acadêmico",
     description: "Trabalho de disciplina: capa, folha de rosto e sumário, sem resumo.",
     nature: "Trabalho apresentado à disciplina de … do {curso} da {instituicao}.",
@@ -104,12 +112,39 @@ export const TEMPLATES: Template[] = [
       epigraph: false,
       abstractPt: false,
       abstractEn: false,
+      lists: true,
       toc: true,
     },
     chapters: [
       ["Introdução", "Apresente o tema e o objetivo do trabalho."],
       ["Desenvolvimento", "Desenvolva o conteúdo do trabalho."],
       ["Conclusão", "Apresente as conclusões."],
+    ],
+  },
+  {
+    id: "artigo",
+    layout: "article",
+    name: "Artigo científico",
+    description: "NBR 6022: título, autoria, resumos e texto na mesma sequência, sem capa.",
+    nature: "",
+    degreeHint: "",
+    sections: {
+      cover: false,
+      approval: false,
+      dedication: false,
+      acknowledgments: false,
+      epigraph: false,
+      abstractPt: true,
+      abstractEn: true,
+      lists: false,
+      toc: false,
+    },
+    chapters: [
+      ["Introdução", "Apresente o tema, o objetivo e a justificativa do artigo."],
+      ["Referencial teórico", "Discuta os conceitos e os trabalhos que sustentam o estudo."],
+      ["Metodologia", "Descreva como o estudo foi feito."],
+      ["Resultados e discussão", "Apresente e discuta os resultados."],
+      ["Considerações finais", "Sintetize as conclusões e indique trabalhos futuros."],
     ],
   },
 ];
@@ -120,6 +155,7 @@ const fill = (v: string, hole: string) => v.trim() || hole;
 
 /** Monta a natureza do trabalho a partir do modelo e dos dados preenchidos. */
 export function buildNature(template: TemplateId, meta: Meta): string {
+  if (!templateById(template).nature) return "";
   return templateById(template)
     .nature.replace("{curso}", fill(meta.course, "Curso de …"))
     .replace("{instituicao}", fill(meta.institution, "Instituição"))
@@ -133,20 +169,17 @@ const heading = (level: number, text: string): JSONContent => ({
 });
 const paragraph = (text: string): JSONContent => ({ type: "paragraph", content: [{ type: "text", text }] });
 
-export function newDocument(template: TemplateId): NormaDoc {
-  const tpl = templateById(template);
-  const now = Date.now();
-  const content: JSONContent[] = [];
-  for (const [title, hint, subs] of tpl.chapters) {
-    content.push(heading(1, title), paragraph(hint));
-    for (const [st, sh] of subs ?? []) content.push(heading(2, st), paragraph(sh));
-  }
-  const meta: Meta = {
+export const isArticle = (doc: { template: TemplateId }) => templateById(doc.template).layout === "article";
+
+function emptyMeta(): Meta {
+  return {
     institution: "",
     course: "",
     author: "",
     title: "",
     subtitle: "",
+    titleEn: "",
+    authorNote: "",
     city: "",
     year: String(new Date().getFullYear()),
     advisor: "",
@@ -169,6 +202,28 @@ export function newDocument(template: TemplateId): NormaDoc {
       { name: "", institution: "" },
     ],
   };
+}
+
+/** Completa documentos salvos por versões anteriores com os campos novos. */
+export function normalizeDoc(doc: NormaDoc): NormaDoc {
+  const tpl = templateById(doc.template);
+  return {
+    ...doc,
+    meta: { ...emptyMeta(), ...doc.meta },
+    sections: { ...tpl.sections, ...doc.sections },
+    references: doc.references.map((r) => ({ ...r, raw: r.raw ?? "" })),
+  };
+}
+
+export function newDocument(template: TemplateId, body?: JSONContent): NormaDoc {
+  const tpl = templateById(template);
+  const now = Date.now();
+  const content: JSONContent[] = [];
+  for (const [title, hint, subs] of tpl.chapters) {
+    content.push(heading(1, title), paragraph(hint));
+    for (const [st, sh] of subs ?? []) content.push(heading(2, st), paragraph(sh));
+  }
+  const meta = emptyMeta();
   meta.nature = buildNature(template, meta);
   return {
     id: crypto.randomUUID(),
@@ -179,7 +234,7 @@ export function newDocument(template: TemplateId): NormaDoc {
     settings: { font: "times", size: 12, small: 10, indent: 1.25, citationStyle: "2023" },
     meta,
     sections: { ...tpl.sections },
-    body: { type: "doc", content },
+    body: body ?? { type: "doc", content },
     references: [],
   };
 }

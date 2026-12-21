@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 
 export type FontFamily = "times" | "arial";
-export type TemplateId = "tcc" | "monografia" | "dissertacao" | "tese" | "trabalho";
+export type TemplateId = "tcc" | "monografia" | "dissertacao" | "tese" | "trabalho" | "artigo";
 export type CitationStyle = "2023" | "2002";
 
 export interface Settings {
@@ -27,6 +27,10 @@ export interface Meta {
   author: string;
   title: string;
   subtitle: string;
+  /** Título em língua estrangeira (artigo). */
+  titleEn: string;
+  /** Breve currículo e contato do autor, em nota de rodapé (artigo). */
+  authorNote: string;
   city: string;
   year: string;
   advisor: string;
@@ -56,10 +60,12 @@ export interface Sections {
   epigraph: boolean;
   abstractPt: boolean;
   abstractEn: boolean;
+  /** Listas de ilustrações e de tabelas, uma por tipo presente no texto. */
+  lists: boolean;
   toc: boolean;
 }
 
-export type RefType = "livro" | "capitulo" | "artigo" | "site" | "academico";
+export type RefType = "livro" | "capitulo" | "artigo" | "site" | "academico" | "livre";
 
 export interface Person {
   last: string;
@@ -93,6 +99,8 @@ export interface Reference {
   /** Data de acesso, AAAA-MM-DD. */
   accessed: string;
   doi: string;
+  /** Referência já escrita, usada como está (tipo "livre", e as importadas). */
+  raw: string;
 }
 
 export interface NormaDoc {
