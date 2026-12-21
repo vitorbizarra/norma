@@ -1,0 +1,35 @@
+{
+  "settings": {"font": "times", "size": 12, "small": 10, "indent": 1.25},
+  "meta": {"institution": "Universidade Federal de Exemplo", "course": "Curso de Ciência da Computação", "author": "Maria da Silva Souza", "title": "Um editor de texto acadêmico", "subtitle": "a norma como padrão", "city": "São Paulo", "year": "2026", "advisor": "Prof. Dr. João Pereira", "coadvisor": "", "nature": "Trabalho de Conclusão de Curso apresentado ao Curso de Ciência da Computação da Universidade Federal de Exemplo, como requisito parcial para obtenção do título de Bacharel em Ciência da Computação."},
+  "pre": {
+    "cover": true,
+    "approval": {"date": "", "examiners": [{"name": "Prof. Dr. João Pereira (Orientador)", "institution": "Universidade Federal de Exemplo"}, {"name": "Profa. Dra. Ana Lima", "institution": "Universidade Federal de Exemplo"}]},
+    "dedication": "Aos meus pais,\ncom carinho.",
+    "acknowledgments": [[{"s": "Agradeço a todos que contribuíram para este trabalho."}]],
+    "epigraph": {"text": "A persistência é o caminho do êxito.", "author": "Charles Chaplin"},
+    "abstracts": [
+      {"title": "Resumo", "paras": [[{"s": "Este trabalho apresenta um editor de texto que aplica as normas da ABNT automaticamente. "}, {"s": "Resultados", "b": true}, {"s": " indicam ganho de tempo."}]], "keywordsLabel": "Palavras-chave", "keywords": "ABNT; editor de texto; formatação."},
+      {"title": "Abstract", "paras": [[{"s": "This work presents a text editor.", "i": true}]], "keywordsLabel": "Keywords", "keywords": "ABNT; text editor; formatting."}
+    ],
+    "toc": true
+  },
+  "body": [
+    {"t": "h", "level": 1, "runs": [{"s": "INTRODUÇÃO"}]},
+    {"t": "p", "runs": [{"s": "A formatação de trabalhos acadêmicos segundo a Associação Brasileira de Normas Técnicas costuma consumir tempo dos estudantes, que precisam ajustar margens, espaçamentos e recuos manualmente em editores genéricos. Segundo Silva (2020, p. 15), o problema é recorrente."}]},
+    {"t": "p", "runs": [{"s": "Outro parágrafo com "}, {"s": "itálico", "i": true}, {"s": " e H"}, {"s": "2", "sub": true}, {"s": "O e x"}, {"s": "2", "sup": true}, {"s": "."}]},
+    {"t": "h", "level": 2, "runs": [{"s": "OBJETIVOS"}]},
+    {"t": "p", "runs": [{"s": "Texto dos objetivos."}]},
+    {"t": "h", "level": 3, "runs": [{"s": "Objetivo geral"}]},
+    {"t": "p", "runs": [{"s": "Texto."}]},
+    {"t": "h", "level": 4, "runs": [{"s": "Seção quaternária"}]},
+    {"t": "h", "level": 5, "runs": [{"s": "Seção quinária com um título bem longo que ocupa mais de uma linha para testar o alinhamento"}]},
+    {"t": "quote", "paras": [[{"s": "Citação direta com mais de três linhas deve ser destacada com recuo de 4 cm da margem esquerda, com letra menor que a do texto e sem as aspas, em espaçamento simples entre as linhas, conforme a norma vigente (Silva, 2020, p. 15)."}]]},
+    {"t": "list", "ordered": false, "items": [[{"s": "primeiro item;"}], [{"s": "segundo item."}]]},
+    {"t": "h", "level": 1, "runs": [{"s": "CONSIDERAÇÕES FINAIS"}]},
+    {"t": "p", "runs": [{"s": "Conclusão."}]}
+  ],
+  "references": [
+    [{"s": "SILVA, Maria. "}, {"s": "Formatação de trabalhos acadêmicos", "b": true}, {"s": ": guia prático. 2. ed. São Paulo: Atlas, 2020."}],
+    [{"s": "SOUZA, João; LIMA, Ana. Um artigo qualquer. "}, {"s": "Revista Brasileira de Exemplos", "b": true}, {"s": ", Rio de Janeiro, v. 10, n. 2, p. 33-45, mar. 2021."}]
+  ]
+}

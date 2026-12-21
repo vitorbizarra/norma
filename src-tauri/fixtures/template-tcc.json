@@ -1,0 +1,219 @@
+{
+ "settings": {
+  "font": "times",
+  "size": 12,
+  "small": 10,
+  "indent": 1.25
+ },
+ "meta": {
+  "institution": "Nome da instituição",
+  "course": "",
+  "author": "Nome do autor",
+  "title": "Título do trabalho",
+  "subtitle": "",
+  "city": "Cidade",
+  "year": "2026",
+  "advisor": "",
+  "coadvisor": "",
+  "nature": "Trabalho de Conclusão de Curso apresentado ao Curso de … da Instituição, como requisito parcial para a obtenção do título de Bacharel em …."
+ },
+ "pre": {
+  "cover": true,
+  "approval": {
+   "date": "",
+   "examiners": [
+    {
+     "name": "Nome do examinador",
+     "institution": ""
+    }
+   ]
+  },
+  "dedication": null,
+  "acknowledgments": [
+   [
+    {
+     "s": "Agradecimentos."
+    }
+   ]
+  ],
+  "epigraph": null,
+  "abstracts": [
+   {
+    "title": "Resumo",
+    "paras": [
+     [
+      {
+       "s": "Escreva aqui o resumo do trabalho."
+      }
+     ]
+    ],
+    "keywordsLabel": "Palavras-chave",
+    "keywords": "palavra 1; palavra 2; palavra 3."
+   },
+   {
+    "title": "Abstract",
+    "paras": [
+     [
+      {
+       "s": "Write the abstract here."
+      }
+     ]
+    ],
+    "keywordsLabel": "Keywords",
+    "keywords": "keyword 1; keyword 2; keyword 3."
+   }
+  ],
+  "toc": true
+ },
+ "body": [
+  {
+   "t": "h",
+   "level": 1,
+   "number": "1",
+   "runs": [
+    {
+     "s": "INTRODUÇÃO"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Apresente o tema, o problema de pesquisa, a justificativa e a estrutura do trabalho."
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Segundo "
+    },
+    {
+     "s": "Silva (2020, p. 15)"
+    },
+    {
+     "s": ", isso.",
+     "b": true
+    }
+   ]
+  },
+  {
+   "t": "h",
+   "level": 2,
+   "number": "1.1",
+   "runs": [
+    {
+     "s": "OBJETIVOS"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Descreva o objetivo geral e os objetivos específicos."
+    }
+   ]
+  },
+  {
+   "t": "h",
+   "level": 1,
+   "number": "2",
+   "runs": [
+    {
+     "s": "FUNDAMENTAÇÃO TEÓRICA"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Discuta os conceitos e os trabalhos que sustentam a pesquisa."
+    }
+   ]
+  },
+  {
+   "t": "h",
+   "level": 1,
+   "number": "3",
+   "runs": [
+    {
+     "s": "METODOLOGIA"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Descreva o tipo de pesquisa, os procedimentos, os instrumentos e a análise dos dados."
+    }
+   ]
+  },
+  {
+   "t": "h",
+   "level": 1,
+   "number": "4",
+   "runs": [
+    {
+     "s": "RESULTADOS E DISCUSSÃO"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Apresente e interprete os resultados à luz da fundamentação teórica."
+    }
+   ]
+  },
+  {
+   "t": "h",
+   "level": 1,
+   "number": "5",
+   "runs": [
+    {
+     "s": "CONSIDERAÇÕES FINAIS"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Retome os objetivos, sintetize as conclusões e indique trabalhos futuros."
+    }
+   ]
+  }
+ ],
+ "references": [
+  [
+   {
+    "s": "SILVA, Maria. "
+   },
+   {
+    "s": "Formatação de trabalhos",
+    "b": true
+   },
+   {
+    "s": ": guia prático. 2. ed. São Paulo: Atlas, 2020."
+   }
+  ],
+  [
+   {
+    "s": "SOUZA, João; LIMA, Ana. Um artigo. "
+   },
+   {
+    "s": "Revista Exemplo",
+    "b": true
+   },
+   {
+    "s": ", Rio de Janeiro, v. 10, n. 2, p. 33-45, mar. 2021. DOI: 10.1000/xyz. Disponível em: https://exemplo.org/a. Acesso em: 10 jan. 2024."
+   }
+  ]
+ ]
+}
