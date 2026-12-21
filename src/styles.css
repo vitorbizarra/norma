@@ -137,6 +137,37 @@ button {
   font-weight: 500;
 }
 
+.open-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 12px 14px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+}
+
+.open-doc:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.import-link {
+  margin-top: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.import-link:hover {
+  color: var(--text);
+}
+
 .new-doc:hover {
   border-color: var(--faint);
 }
@@ -531,7 +562,7 @@ button {
 
 .ProseMirror {
   outline: none;
-  counter-reset: h1;
+  counter-reset: h1 apendice anexo fn figura grafico fotografia mapa esquema fluxograma tabela quadro;
   min-height: 20cm;
 }
 
@@ -597,6 +628,30 @@ button {
 
 .ProseMirror h1::before {
   content: counter(h1) "\2002";
+}
+
+/* Apêndices e anexos: sem indicativo numérico, letra maiúscula consecutiva. */
+.ProseMirror h1[data-post] {
+  text-align: center;
+}
+.ProseMirror h1[data-post="apendice"] {
+  counter-increment: apendice;
+}
+.ProseMirror h1[data-post="anexo"] {
+  counter-increment: anexo;
+}
+.ProseMirror h1[data-post="apendice"]::before {
+  content: "APÊNDICE " counter(apendice, upper-alpha) " – ";
+}
+.ProseMirror h1[data-post="anexo"]::before {
+  content: "ANEXO " counter(anexo, upper-alpha) " – ";
+}
+
+/* No artigo, as seções primárias seguem na mesma página. */
+.is-article .ProseMirror h1:not(:first-child) {
+  margin-top: 1.725em;
+  padding-top: 0;
+  border-top: 0;
 }
 .ProseMirror h2::before {
   content: counter(h1) "." counter(h2) "\2002";
@@ -665,6 +720,185 @@ button {
 
 .citation.is-missing {
   color: var(--danger);
+}
+
+/* Nota de rodapé: só a chamada numerada aparece no texto. */
+.fn-ref {
+  counter-increment: fn;
+  cursor: default;
+}
+.fn-ref::after {
+  content: counter(fn);
+  position: relative;
+  top: -0.5em;
+  padding: 0 1px;
+  border-radius: 2px;
+  background: var(--cite);
+  font-size: 0.72em;
+  line-height: 0;
+}
+.fn-ref.is-selected::after {
+  outline: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+/* Ilustrações e tabelas: identificação acima, fonte abaixo, em fonte menor. */
+.fig,
+.tbl {
+  position: relative;
+  margin: 1.725em 0;
+  font-size: var(--small-size);
+  line-height: 1.15;
+  text-indent: 0;
+}
+.fig[data-kind="figura"] { counter-increment: figura; }
+.fig[data-kind="grafico"] { counter-increment: grafico; }
+.fig[data-kind="fotografia"] { counter-increment: fotografia; }
+.fig[data-kind="mapa"] { counter-increment: mapa; }
+.fig[data-kind="esquema"] { counter-increment: esquema; }
+.fig[data-kind="fluxograma"] { counter-increment: fluxograma; }
+.tbl[data-kind="tabela"] { counter-increment: tabela; }
+.tbl[data-kind="quadro"] { counter-increment: quadro; }
+.fig[data-kind="figura"] .fig-num::before { content: "Figura " counter(figura); }
+.fig[data-kind="grafico"] .fig-num::before { content: "Gráfico " counter(grafico); }
+.fig[data-kind="fotografia"] .fig-num::before { content: "Fotografia " counter(fotografia); }
+.fig[data-kind="mapa"] .fig-num::before { content: "Mapa " counter(mapa); }
+.fig[data-kind="esquema"] .fig-num::before { content: "Esquema " counter(esquema); }
+.fig[data-kind="fluxograma"] .fig-num::before { content: "Fluxograma " counter(fluxograma); }
+.tbl[data-kind="tabela"] .fig-num::before { content: "Tabela " counter(tabela); }
+.tbl[data-kind="quadro"] .fig-num::before { content: "Quadro " counter(quadro); }
+
+.fig-caption,
+.fig-source {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35em;
+}
+.tbl .fig-source,
+.fig-source.align-left {
+  justify-content: flex-start;
+}
+.fig-caption {
+  margin-bottom: 0.4em;
+}
+.fig-source {
+  margin-top: 0.4em;
+}
+.fig-num {
+  white-space: nowrap;
+}
+.fig-input {
+  flex: 0 1 auto;
+  min-width: 12ch;
+  max-width: 100%;
+  width: auto !important;
+  field-sizing: content;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-bottom: 1px dashed transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: inherit;
+  font: inherit;
+}
+.fig-input:hover,
+.fig-input:focus {
+  border-bottom-color: var(--line-strong) !important;
+}
+.fig-input::placeholder {
+  color: var(--faint);
+}
+.fig-image {
+  text-align: center;
+}
+.fig-image img {
+  max-width: 100%;
+  vertical-align: top;
+}
+.fig.is-selected .fig-image img {
+  outline: 2px solid color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.fig-tools {
+  position: absolute;
+  top: -2.1em;
+  right: 0;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font: 12px var(--ui);
+  z-index: 2;
+}
+.fig:hover .fig-tools,
+.fig.is-selected .fig-tools,
+.tbl:hover .fig-tools,
+.tbl:focus-within .fig-tools {
+  display: flex;
+}
+.fig-tools .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+.fig-select {
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  font: 12px var(--ui);
+}
+.fig-hint {
+  color: var(--faint);
+  padding: 0 4px;
+}
+
+.ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.ProseMirror td,
+.ProseMirror th {
+  position: relative;
+  padding: 3px 5px;
+  vertical-align: top;
+  text-align: left;
+  font-weight: inherit;
+}
+.ProseMirror td p,
+.ProseMirror th p {
+  text-indent: 0;
+  text-align: left;
+}
+/* Tabela (IBGE): traços só em cima, abaixo do cabeçalho e embaixo. */
+.tbl[data-kind="tabela"] table {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.tbl[data-kind="tabela"] th {
+  border-bottom: 1px solid var(--ink);
+}
+.tbl[data-kind="tabela"] td,
+.tbl[data-kind="tabela"] th {
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--line-strong) 45%, transparent);
+}
+/* Quadro: todas as bordas. */
+.tbl[data-kind="quadro"] td,
+.tbl[data-kind="quadro"] th,
+.ProseMirror > table td,
+.ProseMirror > table th {
+  border: 1px solid var(--ink);
+}
+.ProseMirror .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cite);
+  pointer-events: none;
 }
 
 .page-break {
