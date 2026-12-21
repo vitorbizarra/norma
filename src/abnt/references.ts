@@ -1,0 +1,236 @@
+// Referências (NBR 6023:2018) e citações (NBR 10520:2023 / 2002).
+import type { CitationStyle, Person, Reference, RefType } from "../types";
+
+/** Trecho de texto com formatação; o mesmo formato vai para o PDF e o DOCX. */
+export interface Run {
+  s: string;
+  b?: boolean;
+  i?: boolean;
+  u?: boolean;
+  sup?: boolean;
+  sub?: boolean;
+  br?: boolean;
+}
+
+export const REF_TYPES: { id: RefType; label: string }[] = [
+  { id: "livro", label: "Livro" },
+  { id: "capitulo", label: "Capítulo de livro" },
+  { id: "artigo", label: "Artigo de periódico" },
+  { id: "academico", label: "TCC, dissertação ou tese" },
+  { id: "site", label: "Página da internet" },
+];
+
+const MONTHS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+
+export function emptyReference(type: RefType = "livro"): Reference {
+  return {
+    id: crypto.randomUUID(),
+    type,
+    authors: [{ last: "", first: "" }],
+    corporate: "",
+    title: "",
+    subtitle: "",
+    edition: "",
+    city: "",
+    publisher: "",
+    year: "",
+    pages: "",
+    container: "",
+    editors: [],
+    volume: "",
+    number: "",
+    month: "",
+    thesisType: "",
+    institution: "",
+    url: "",
+    accessed: "",
+    doi: "",
+  };
+}
+
+const t = (s: string) => s.trim();
+const upper = (s: string) => s.toLocaleUpperCase("pt-BR");
+const people = (list: Person[]) => list.filter((p) => t(p.last) || t(p.first));
+
+/** "SOBRENOME, Prenome"; até três autores todos, quatro ou mais: o primeiro + et al. */
+function authorList(list: Person[]): string {
+  const ps = people(list);
+  const one = (p: Person) => (t(p.first) ? `${upper(t(p.last))}, ${t(p.first)}` : upper(t(p.last)));
+  if (ps.length > 3) return `${one(ps[0])} et al.`;
+  return ps.map(one).join("; ");
+}
+
+/** Termina a frase com um único ponto. */
+function dot(s: string): string {
+  const x = s.trim();
+  if (!x) return "";
+  return /[.!?]$/.test(x) ? x : `${x}.`;
+}
+
+function accessDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+function edition(e: string): string {
+  const x = t(e);
+  if (!x) return "";
+  return /ed\.?$/i.test(x) ? dot(x) : `${x.replace(/[ªº.]$/, "")}. ed.`;
+}
+
+function online(r: Reference): string {
+  const parts: string[] = [];
+  if (t(r.doi)) parts.push(`DOI: ${t(r.doi)}.`);
+  if (t(r.url)) parts.push(`Disponível em: ${t(r.url)}.`);
+  if (t(r.url) && t(r.accessed)) parts.push(`Acesso em: ${accessDate(t(r.accessed))}.`);
+  return parts.join(" ");
+}
+
+/** Entrada da autoria: pessoas, entidade, ou a primeira palavra do título em maiúsculas. */
+function entry(r: Reference): { author: string; titleFirst: boolean } {
+  const a = authorList(r.authors);
+  if (a) return { author: a, titleFirst: false };
+  if (t(r.corporate)) return { author: upper(t(r.corporate)), titleFirst: false };
+  return { author: "", titleFirst: true };
+}
+
+/** Título em destaque (negrito) com o subtítulo sem destaque. */
+function titleRuns(title: string, subtitle: string, bold: boolean): Run[] {
+  const runs: Run[] = [{ s: t(title) || "[Título]", b: bold }];
+  if (t(subtitle)) runs.push({ s: `: ${t(subtitle)}` });
+  return runs;
+}
+
+function imprint(city: string, publisher: string, year: string): string {
+  const c = t(city) || "[S. l.]";
+  const p = t(publisher) || "[s. n.]";
+  return `${c}: ${p}, ${t(year) || "[s. d.]"}.`;
+}
+
+export function formatReference(r: Reference): Run[] {
+  const { author, titleFirst } = entry(r);
+  const out: Run[] = [];
+  const push = (s: string) => s && out.push({ s });
+
+  // Sem autoria: a entrada é pelo título, primeira palavra em maiúsculas, sem negrito.
+  const title = (bold: boolean): Run[] => {
+    if (!titleFirst) return titleRuns(r.title, r.subtitle, bold);
+    const words = t(r.title).split(/\s+/);
+    const first = upper(words.shift() ?? "");
+    return [{ s: [first, ...words].join(" ") + (t(r.subtitle) ? `: ${t(r.subtitle)}` : "") }];
+  };
+
+  if (author) push(`${dot(author)} `);
+
+  switch (r.type) {
+    case "livro": {
+      out.push(...title(true));
+      push(". ");
+      if (edition(r.edition)) push(`${edition(r.edition)} `);
+      push(imprint(r.city, r.publisher, r.year));
+      break;
+    }
+    case "capitulo": {
+      out.push(...title(false));
+      push(". In: ");
+      const eds = authorList(r.editors);
+      if (eds) push(`${eds} (org.). `);
+      out.push({ s: t(r.container) || "[Título do livro]", b: true });
+      push(". ");
+      if (edition(r.edition)) push(`${edition(r.edition)} `);
+      const imp = imprint(r.city, r.publisher, r.year);
+      push(t(r.pages) ? `${imp.slice(0, -1)}. p. ${t(r.pages)}.` : imp);
+      break;
+    }
+    case "artigo": {
+      out.push(...title(false));
+      push(". ");
+      out.push({ s: t(r.container) || "[Periódico]", b: true });
+      const bits = [
+        t(r.city),
+        t(r.volume) && `v. ${t(r.volume)}`,
+        t(r.number) && `n. ${t(r.number)}`,
+        t(r.pages) && `p. ${t(r.pages)}`,
+        [t(r.month), t(r.year)].filter(Boolean).join(" "),
+      ].filter(Boolean);
+      push(bits.length ? `, ${bits.join(", ")}.` : ".");
+      break;
+    }
+    case "academico": {
+      out.push(...title(true));
+      push(". ");
+      if (t(r.year)) push(`${t(r.year)}. `);
+      const rest = [t(r.institution), t(r.city), t(r.year)].filter(Boolean).join(", ");
+      push(`${t(r.thesisType) || "Trabalho acadêmico"}${rest ? ` – ${rest}` : ""}.`);
+      break;
+    }
+    case "site": {
+      out.push(...title(true));
+      push(". ");
+      const bits = [t(r.city), t(r.publisher), t(r.year)].filter(Boolean);
+      if (bits.length) push(`${bits.join(", ")}.`);
+      break;
+    }
+  }
+
+  const tail = online(r);
+  if (tail) push(` ${tail}`);
+  return merge(out);
+}
+
+/** Junta trechos vizinhos de mesma formatação e normaliza espaços. */
+function merge(runs: Run[]): Run[] {
+  const out: Run[] = [];
+  for (const r of runs) {
+    const prev = out[out.length - 1];
+    if (prev && !!prev.b === !!r.b && !!prev.i === !!r.i) prev.s += r.s;
+    else out.push({ ...r });
+  }
+  for (const r of out) r.s = r.s.replace(/\s{2,}/g, " ").replace(/\.\./g, ".");
+  if (out.length) out[out.length - 1].s = out[out.length - 1].s.trimEnd();
+  return out;
+}
+
+export const plain = (runs: Run[]) => runs.map((r) => r.s).join("");
+
+/** Ordem alfabética das referências (NBR 6023, sistema autor-data). */
+export function sortReferences(refs: Reference[]): Reference[] {
+  return [...refs].sort((a, b) =>
+    plain(formatReference(a)).localeCompare(plain(formatReference(b)), "pt-BR", { sensitivity: "base" }),
+  );
+}
+
+// ------------------------------------------------------------- Citações
+
+export type CitationMode = "paren" | "narrative";
+
+function titleCase(s: string): string {
+  return s
+    .toLocaleLowerCase("pt-BR")
+    .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toLocaleUpperCase("pt-BR"));
+}
+
+function citationNames(r: Reference, style: CitationStyle, inParens: boolean): string {
+  const ps = people(r.authors).map((p) => t(p.last));
+  const caps = inParens && style === "2002";
+  const fmt = (s: string) => (caps ? upper(s) : titleCase(s));
+  if (ps.length === 0) {
+    if (t(r.corporate)) return caps ? upper(t(r.corporate)) : t(r.corporate);
+    const first = t(r.title).split(/\s+/)[0] ?? "";
+    return `${caps ? upper(first) : first}...`;
+  }
+  if (ps.length > 3) return `${fmt(ps[0])} et al.`;
+  if (inParens) return ps.map(fmt).join("; ");
+  if (ps.length === 1) return fmt(ps[0]);
+  return `${ps.slice(0, -1).map(fmt).join(", ")} e ${fmt(ps[ps.length - 1])}`;
+}
+
+/** "(Silva; Souza, 2020, p. 15)" ou "Silva e Souza (2020, p. 15)". */
+export function formatCitation(r: Reference | undefined, mode: CitationMode, page: string, style: CitationStyle): string {
+  if (!r) return "(referência removida)";
+  const year = t(r.year) || "[s. d.]";
+  const loc = t(page) ? `, ${/^\d/.test(t(page)) ? "p. " : ""}${t(page)}` : "";
+  if (mode === "narrative") return `${citationNames(r, style, false)} (${year}${loc})`;
+  return `(${citationNames(r, style, true)}, ${year}${loc})`;
+}
