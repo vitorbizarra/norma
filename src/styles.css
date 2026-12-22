@@ -1188,6 +1188,8 @@ input[type="checkbox"] {
 }
 
 .preview-page {
+  /* Tamanho fixo: sem ele, as páginas fora da tela não esperam para carregar. */
+  aspect-ratio: 210 / 297;
   width: 21cm;
   background: #fff;
   box-shadow: var(--shadow);

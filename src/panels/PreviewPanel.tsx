@@ -41,12 +41,12 @@ export function PreviewPanel({ model, zoom }: { model: ExportModel; zoom: number
   return (
     <div className="preview-scroll">
       <div className="preview-status" aria-live="polite">
-        {busy ? "Diagramando…" : pages.length ? `${pages.length} páginas` : ""}
+        {busy ? "Diagramando…" : pages.length ? `${pages.length} ${pages.length === 1 ? "página" : "páginas"}` : ""}
       </div>
       {error && <div className="empty">{error}</div>}
       <div className="preview-pages" style={{ zoom }}>
         {pages.map((src, i) => (
-          <img key={src} src={src} className="preview-page" alt={`Página ${i + 1}`} draggable={false} />
+          <img key={src} src={src} className="preview-page" alt={`Página ${i + 1}`} draggable={false} loading="lazy" decoding="async" />
         ))}
       </div>
     </div>
