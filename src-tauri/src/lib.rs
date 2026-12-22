@@ -1,4 +1,6 @@
+mod history;
 mod lookup;
+mod mcp;
 mod typeset;
 mod updater;
 
@@ -21,13 +23,18 @@ fn documents_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 /// Só aceita ids no formato UUID, para o nome do arquivo não sair da pasta.
-fn document_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+fn check_id(id: &str) -> Result<(), String> {
     let valid = !id.is_empty()
         && id.len() <= 64
         && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
     if !valid {
         return Err("Identificador de documento inválido".into());
     }
+    Ok(())
+}
+
+fn document_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    check_id(id)?;
     Ok(documents_dir(app)?.join(format!("{id}.json")))
 }
 
@@ -95,9 +102,12 @@ fn write_and_swap(path: &Path, text: &str) -> std::io::Result<()> {
         })
 }
 
+/// Apaga o documento e o histórico dele. O histórico vai antes: se falhar, o
+/// documento continua na lista, e dá para tentar de novo.
 #[tauri::command]
 fn delete_document(app: AppHandle, id: String) -> Result<(), String> {
     let path = document_path(&app, &id)?;
+    history::forget(&app, &id)?;
     if path.exists() {
         fs::remove_file(path).map_err(|e| e.to_string())?;
     }
@@ -131,12 +141,22 @@ fn write_text(path: PathBuf, text: String) -> Result<(), String> {
     write_and_swap(&path, &text).map_err(|e| format!("Não foi possível salvar o arquivo: {e}"))
 }
 
+fn context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
+/// Servidor MCP pela entrada e saída padrão, sem janela.
+pub fn mcp_bridge(client: &str) {
+    mcp::bridge(&context().config().identifier, client)
+}
+
 pub fn run() {
     typeset::warm_up();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::PendingUpdate::default())
+        .manage(mcp::Mcp::default())
         .invoke_handler(tauri::generate_handler![
             list_documents,
             load_document,
@@ -146,13 +166,23 @@ pub fn run() {
             export_pdf,
             write_file,
             write_text,
+            history::history_list,
+            history::history_load,
+            history::history_save,
+            history::history_delete,
             lookup::lookup_doi,
             lookup::lookup_isbn,
+            mcp::mcp_start,
+            mcp::mcp_stop,
+            mcp::mcp_reply,
+            mcp::mcp_render,
+            mcp::mcp_command,
+            mcp::mcp_connect,
             updater::updates_available,
             updater::check_update,
             updater::download_update,
             updater::install_update
         ])
-        .run(tauri::generate_context!())
+        .run(context())
         .expect("erro ao iniciar o Norma");
 }

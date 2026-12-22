@@ -51,6 +51,8 @@ This is the PDF Norma produces:
 - BibTeX and RIS import, from a file or pasted text. You check the list first, and duplicates are pointed out.
 - Fill in a reference from its DOI or ISBN, then review it before saving.
 - Cross-references to sections, figures and tables. The number follows its target, with links in the PDF and fields in Word.
+- Version history on your computer: versions are saved as you edit, or by name, and you can preview and restore them.
+- Access for AI assistants through MCP, off until you turn it on and limited to the documents you allow. They read the work and, if you let them, suggest changes that only go in when you accept them.
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
@@ -82,7 +84,8 @@ The interface is in Portuguese, with light and dark themes.
 - DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
 - So far, Norma has been tested only on Windows 10.
 - When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off in the version button at the bottom of the side menu.
-- The DOI and ISBN lookup only runs when you click "Buscar". Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
+- The DOI and ISBN lookup only runs when you click "Buscar", or when an assistant you allowed asks for it. Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
+- An AI assistant can send what it reads to the AI service it uses. Check whether your university allows it before you give it access to a document.
 - Version 0.1.0 has no updater: install the next version by hand, and the following ones will come through the app.
 
 ## Running it
@@ -99,6 +102,28 @@ npm run tauri dev
 ```
 
 To create the installer, run `npm run tauri build`. The first build takes a while because it compiles the typesetting engine.
+
+### AI assistants
+
+Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for AI assistants. In the side menu, open "Configurações", go to "Assistentes de IA", choose the documents and pick your assistant. Claude, LM Studio, VS Code and Cursor connect with one click. The ChatGPT desktop app, Gemini CLI, Claude Code, Codex and other programs that accept local servers have the steps and the values to copy. Assistants that only accept servers on the internet, such as the ChatGPT and Gemini websites, cannot reach Norma. Norma has to be open.
+
+| Tool | What it does |
+|---|---|
+| `list_documents` | Lists the documents you allowed |
+| `get_outline` | Shows the sections, figures and tables |
+| `read_section` | Reads one section |
+| `search_text` | Searches the text, notes and captions |
+| `list_references` | Lists the formatted references and how often each is cited |
+| `check_document` | Points out missing sources, broken citations and empty fields |
+| `lookup_reference` | Looks up a DOI or ISBN |
+| `render_pages` | Shows up to 4 pages as images |
+| `edit_text` | Suggests replacing an excerpt |
+| `insert_content` | Suggests new paragraphs, headings, lists, tables, citations and cross-references |
+| `update_metadata` | Suggests changes to the abstract, keywords, abbreviations and cover data |
+| `add_references` | Suggests references by fields, BibTeX, RIS, DOI or ISBN |
+| `list_suggestions` | Tells which suggestions were accepted, refused or still wait |
+
+The tools that suggest changes need "Pode sugerir mudanças", which starts turned off, and only work on the document open on screen. Each suggestion shows up beside the text for you to accept or refuse. Norma saves a version in the history before the first one you accept, and `Ctrl+Z` also undoes changes to the text. Suggestions still waiting are dropped when you close Norma.
 
 ### Shortcuts
 
@@ -126,6 +151,9 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/editor/` | The editor and its blocks: citations, footnotes, figures, tables |
 | `src/abnt/` | Templates, references and citations |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
+| `src-tauri/src/history.rs` | Stores the version history |
+| `src-tauri/src/mcp.rs` | Connects AI assistants to the open app |
+| `src/mcp/` | Answers the assistants' requests |
 | `src-tauri/src/lookup.rs` | Queries the DOI and ISBN services |
 | `src/abnt/numbering.ts` | Numbers sections, figures and tables |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
@@ -147,6 +175,8 @@ The layout tests compile sample documents. Set `NORMA_PREVIEW_DIR` to an existin
 cd src-tauri
 NORMA_PREVIEW_DIR=/some/folder cargo test --lib
 ```
+
+If an assistant is connected to the development build, close the assistant before you compile again. On Windows, it keeps `target/debug/norma.exe` in use.
 
 `python docs/assets/build.py` regenerates the banner, the page strip and the diagram in this README.
 

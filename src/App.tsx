@@ -1,18 +1,21 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
+import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, MessageSquareText, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, inTauri, listDocuments, loadDocument, onAppClose, saveDocument, saveVersion } from "./api";
 import { anchorLabels, numberItems } from "./abnt/numbering";
 import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { CrossrefDialog } from "./components/CrossrefDialog";
+import { clientName, SuggestionsPanel } from "./components/SuggestionsPanel";
+import { HistoryDialog } from "./components/HistoryDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
 import { NewerFileDialog } from "./components/NewerFileDialog";
 import { NoteDialog } from "./components/NoteDialog";
+import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
 import { docStore } from "./docStore";
@@ -24,6 +27,7 @@ import { DataPanel } from "./panels/DataPanel";
 import { PreviewPanel } from "./panels/PreviewPanel";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { ReferencesPanel } from "./panels/ReferencesPanel";
+import { useAssistants } from "./mcp/useAssistants";
 import { useTheme } from "./theme";
 import { useUpdates } from "./updates";
 import { useZoom } from "./zoom";
@@ -44,6 +48,9 @@ function citedRefs(node: JSONContent, out = new Set<string>()): Set<string> {
   node.content?.forEach((c) => citedRefs(c, out));
   return out;
 }
+
+/** Intervalo entre as versões automáticas, durante a edição. */
+const VERSION_EVERY = 10 * 60 * 1000;
 
 type CitationState = { pos: number | null; initial?: CitationValue } | null;
 type CrossrefState = { pos: number | null; target?: string } | null;
@@ -72,6 +79,11 @@ export default function App() {
   const pending = useRef<NormaDoc | null>(null);
   /** Último salvamento, talvez ainda em curso. */
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
+  /** Quando cada documento ganhou a última versão no histórico, nesta sessão. */
+  const lastVersion = useRef(new Map<string, number>());
+  /** Muda ao restaurar uma versão, para o editor e os formulários recomeçarem com ela. */
+  const [restored, setRestored] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const docRef = useRef(doc);
   docRef.current = doc;
 
@@ -109,6 +121,19 @@ export default function App() {
   }, []);
 
   const updates = useUpdates(flush);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const assistants = useAssistants(
+    {
+      documents: () => docs,
+      load: async (id) => {
+        if (docRef.current?.id === id) return docRef.current;
+        // O documento que acabou de sair da tela pode ainda estar sendo salvo.
+        await flush();
+        return normalizeDoc(await loadDocument(id));
+      },
+    },
+    loaded,
+  );
   const [updatesOpen, setUpdatesOpen] = useState(false);
   const [noticeClosed, setNoticeClosed] = useState(false);
 
@@ -152,7 +177,15 @@ export default function App() {
   /** Toda alteração passa por aqui: atualiza a tela e salva logo em seguida. */
   const update = useCallback(
     (next: NormaDoc) => {
+      // O histórico guarda o documento como estava antes desta alteração.
+      const before = docRef.current;
+      if (before?.id === next.id && Date.now() - (lastVersion.current.get(next.id) ?? 0) >= VERSION_EVERY) {
+        lastVersion.current.set(next.id, Date.now());
+        saveVersion(before).catch((e) => setToast({ text: `Não foi possível guardar a versão no histórico: ${e}`, error: true }));
+      }
       const d = { ...next, updatedAt: Date.now() };
+      // Já vale para a próxima alteração, mesmo antes de a tela redesenhar.
+      docRef.current = d;
       setDoc(d);
       setDocs((list) => {
         const s: DocSummary = { id: d.id, title: d.meta.title, template: d.template, updatedAt: d.updatedAt };
@@ -178,11 +211,77 @@ export default function App() {
     } catch (e) {
       return setToast({ text: `Não foi possível criar o documento: ${e}`, error: true });
     }
+    // O modelo em branco não precisa de versão: a primeira vem depois de alguns minutos.
+    lastVersion.current.set(d.id, Date.now());
     setDocs((list) => [{ id: d.id, title: "", template, updatedAt: d.updatedAt }, ...list]);
     setDoc(d);
     localStorage.setItem("norma.last", d.id);
     setPicking(false);
     setView("data");
+  };
+
+  const keepVersion = async (name: string) => {
+    if (!doc) return;
+    await saveVersion(doc, name);
+    lastVersion.current.set(doc.id, Date.now());
+  };
+  /** Troca o conteúdo pelo da versão. O estado atual vai antes para o histórico; se falhar, nada muda. */
+  const restoreVersion = async (old: NormaDoc) => {
+    if (!doc) return;
+    await keepVersion("");
+    update({ ...old, id: doc.id, createdAt: doc.createdAt });
+    setRestored((n) => n + 1);
+    setFind(null);
+    setHistoryOpen(false);
+    setToast({ text: "Versão restaurada. A anterior está no histórico." });
+  };
+
+  // Sugestões de um assistente: só entram no documento quando a pessoa aceita.
+  const { suggestions } = assistants;
+  const allSuggestions = useSyncExternalStore(suggestions.subscribe, suggestions.get);
+  const waiting = useMemo(() => allSuggestions.filter((s) => s.doc === doc?.id && s.status === "pending"), [allSuggestions, doc?.id]);
+  const [reviewing, setReviewing] = useState(true);
+  const [deciding, setDeciding] = useState(false);
+  /** O histórico já guardou o documento como estava antes da leva atual de sugestões. */
+  const batchSaved = useRef(false);
+  const onEditor = useCallback(
+    (e: TEditor | null) => {
+      setEditor(e);
+      suggestions.attach(docRef.current?.id ?? "", e);
+    },
+    [suggestions],
+  );
+  useEffect(() => {
+    if (waiting.length) return;
+    batchSaved.current = false;
+    // A próxima leva volta a abrir o painel.
+    setReviewing(true);
+  }, [waiting.length]);
+  useEffect(() => {
+    batchSaved.current = false;
+  }, [doc?.id]);
+
+  const acceptSuggestions = async (ids: string[]) => {
+    if (!doc || deciding) return;
+    const { id } = doc;
+    setDeciding(true);
+    try {
+      if (!batchSaved.current) {
+        await keepVersion("");
+        batchSaved.current = true;
+      }
+      // Enquanto o histórico gravava, a pessoa pode ter aberto outro documento.
+      if (docRef.current?.id !== id) return;
+      const host = { doc: () => docRef.current!, update };
+      const problems = ids.map((s) => suggestions.accept(s, host)).filter(Boolean);
+      const done = ids.length - problems.length;
+      if (problems.length === 1 && !done) setToast({ text: problems[0], error: true });
+      else if (problems.length) setToast({ text: `${done} de ${ids.length} sugestões aceitas. ${[...new Set(problems)].join(" ")}`, error: true });
+    } catch (e) {
+      setToast({ text: `Não foi possível aceitar: ${e instanceof Error ? e.message : e}`, error: true });
+    } finally {
+      setDeciding(false);
+    }
   };
 
   const remove = async (id: string) => {
@@ -192,6 +291,7 @@ export default function App() {
     } catch (e) {
       return setToast({ text: `Não foi possível excluir: ${e}`, error: true });
     }
+    suggestions.forget(id);
     if (docRef.current?.id === id) setDoc(null);
     setDocs((list) => list.filter((d) => d.id !== id));
   };
@@ -299,7 +399,7 @@ export default function App() {
     }
   };
 
-  const dialogOpen = picking || !!citation || !!crossref || !!note || updatesOpen || newerFile !== null;
+  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || settingsOpen || updatesOpen || newerFile !== null;
   const zoomView = doc && (view === "write" || view === "preview") ? view : null;
   const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
 
@@ -374,16 +474,16 @@ export default function App() {
         open={sidebarOpen}
         docs={docs}
         currentId={doc?.id ?? null}
-        theme={theme}
         onToggle={() => setSidebarOpen(false)}
         onOpen={open}
         onNew={() => setPicking(true)}
         onImport={() => fileInput.current?.click()}
         onDelete={remove}
-        onTheme={setTheme}
         version={updates.version}
         newVersion={updates.found?.version}
         onUpdates={() => setUpdatesOpen(true)}
+        assistantsOn={inTauri && assistants.on}
+        onSettings={() => setSettingsOpen(true)}
       />
 
       <main className="main">
@@ -415,6 +515,20 @@ export default function App() {
                     <Plus size={14} />
                   </button>
                 </div>
+              )}
+              {waiting.length > 0 && !reviewing && (
+                <button type="button" className="btn" title="Revisar as sugestões" onClick={() => setReviewing(true)}>
+                  <MessageSquareText size={15} strokeWidth={1.6} aria-label="Sugestões" />
+                  <span>
+                    {waiting.length}
+                    <span className="suggest-word">{waiting.length === 1 ? " sugestão" : " sugestões"}</span>
+                  </span>
+                </button>
+              )}
+              {inTauri && (
+                <button type="button" className="icon-btn" title="Histórico de versões" aria-label="Histórico de versões" onClick={() => setHistoryOpen(true)}>
+                  <History size={16} strokeWidth={1.7} />
+                </button>
               )}
               <div className="menu-wrap">
                 <button type="button" className="btn" onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen}>
@@ -456,14 +570,14 @@ export default function App() {
         {/* O editor fica montado nas outras abas, para não perder o cursor nem o desfazer. */}
         {loaded && doc && (
           <Editor
-            key={doc.id}
+            key={`${doc.id}:${restored}`}
             hidden={view !== "write"}
             content={doc.body}
             settings={doc.settings}
             zoom={zoom.write}
             article={isArticle(doc)}
             onChange={onBodyChange}
-            onEditor={setEditor}
+            onEditor={onEditor}
             onInsertCitation={openCitation}
             onInsertFootnote={openNote}
             onInsertCrossref={openCrossref}
@@ -485,13 +599,34 @@ export default function App() {
             </div>
           </div>
         ) : view === "write" ? null : view === "data" ? (
-          <DataPanel key={doc.id} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
+          <DataPanel key={`${doc.id}:${restored}`} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
         ) : view === "refs" ? (
           <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} onNotice={(text) => setToast({ text })} />
         ) : (
           model && <PreviewPanel model={model} zoom={zoom.preview} />
         )}
       </main>
+      {doc && waiting.length > 0 && reviewing && (
+        <SuggestionsPanel
+          key={doc.id}
+          suggestions={waiting}
+          doc={doc}
+          busy={deciding}
+          onAccept={acceptSuggestions}
+          onRefuse={suggestions.refuse}
+          onReveal={(s) => {
+            setView("write");
+            // Espera o editor aparecer para poder rolar até o ponto.
+            requestAnimationFrame(() => {
+              if (!suggestions.reveal(s)) setToast({ text: "Esse trecho mudou e não foi encontrado.", error: true });
+            });
+          }}
+          onClose={() => setReviewing(false)}
+        />
+      )}
+      <span className="sr-only" role="status">
+        {waiting.length > 0 && `${waiting.length === 1 ? "1 sugestão" : `${waiting.length} sugestões`} de ${clientName(waiting[waiting.length - 1])} para revisar.`}
+      </span>
 
       {picking && (
         <Dialog label="Novo documento" wide onClose={() => setPicking(false)}>
@@ -507,6 +642,8 @@ export default function App() {
             </button>
         </Dialog>
       )}
+
+      {historyOpen && doc && <HistoryDialog docId={doc.id} onSave={keepVersion} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />}
 
       {crossref && editor && (
         <CrossrefDialog
@@ -561,6 +698,9 @@ export default function App() {
           onUpdate={updates.version ? () => (setNewerFile(null), setUpdatesOpen(true)) : undefined}
           onClose={() => setNewerFile(null)}
         />
+      )}
+      {settingsOpen && (
+        <SettingsDialog theme={theme} onTheme={setTheme} assistants={inTauri ? assistants : undefined} docs={docs} current={doc?.id} onClose={() => setSettingsOpen(false)} />
       )}
       {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
       {updates.found && !updatesOpen && !noticeClosed && (

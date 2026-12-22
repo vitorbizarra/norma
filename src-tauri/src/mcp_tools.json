@@ -1,0 +1,621 @@
+[
+  {
+    "name": "list_documents",
+    "title": "Listar documentos",
+    "description": "Lista os documentos que a pessoa liberou no Norma, com identificador, título, tipo e data. Os outros não aparecem.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Listar documentos",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_outline",
+    "title": "Ver a estrutura",
+    "description": "Mostra a estrutura do documento: dados do trabalho, seções com identificador, número e tamanho, figuras e tabelas. Use antes de read_section.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Ver a estrutura",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "read_section",
+    "title": "Ler uma seção",
+    "description": "Lê uma seção em Markdown, com as subseções dela. Citações, notas e referências cruzadas aparecem como no trabalho; figuras, só com título e fonte.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        },
+        "section": {
+          "type": "string",
+          "description": "Identificador da seção, de get_outline: \"s1\", \"resumo\"…"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Onde continuar, quando a leitura anterior veio cortada."
+        }
+      },
+      "required": [
+        "document",
+        "section"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Ler uma seção",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "search_text",
+    "title": "Buscar no texto",
+    "description": "Busca um trecho no documento, sem diferenciar maiúsculas nem acentos, e diz em que seção está. Inclui notas, títulos de figuras e fontes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Palavra ou trecho."
+        }
+      },
+      "required": [
+        "document",
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Buscar no texto",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_references",
+    "title": "Listar referências",
+    "description": "Lista as referências formatadas pela NBR 6023, em ordem alfabética, com quantas vezes cada uma é citada.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Listar referências",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "check_document",
+    "title": "Procurar pendências",
+    "description": "Aponta o que falta no documento: citações sem referência, referências não citadas, itens citados que foram removidos, figuras e tabelas sem título ou fonte, seções e campos vazios. Não confere todas as regras da ABNT.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Procurar pendências",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lookup_reference",
+    "title": "Buscar por DOI ou ISBN",
+    "description": "Busca uma obra pelo DOI ou ISBN na internet e devolve a referência na NBR 6023, sem salvar. Só o código é enviado.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "DOI ou ISBN."
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Buscar por DOI ou ISBN",
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "render_pages",
+    "title": "Ver páginas",
+    "description": "Devolve até 4 páginas como imagem, iguais às do PDF, para conferir a aparência.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        },
+        "first": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Primeira página, contando a capa como 1. O padrão é 1."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Quantas páginas. O padrão é 1."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Ver páginas",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "edit_text",
+    "title": "Sugerir troca de trecho",
+    "description": "Sugere trocar um trecho exato do texto ou de um título. A mudança só entra se a pessoa aceitar no Norma. O trecho fica em um só parágrafo, aparece uma vez só e não atravessa citações, notas, referências cruzadas nem mudanças de formatação: troque o menor trecho que resolve. O texto novo mantém a formatação e é sempre texto simples.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents. Ele precisa estar aberto na tela do Norma."
+        },
+        "find": {
+          "type": "string",
+          "description": "Trecho atual, copiado exatamente de read_section, sem os asteriscos da formatação."
+        },
+        "replace": {
+          "type": "string",
+          "description": "Texto novo. Vazio apaga o trecho."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Por que mudar, em uma frase, para a pessoa decidir."
+        }
+      },
+      "required": [
+        "document",
+        "find",
+        "replace"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Sugerir troca de trecho",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "insert_content",
+    "title": "Sugerir conteúdo novo",
+    "description": "Sugere inserir conteúdo. Só entra se a pessoa aceitar no Norma. O Norma cuida da formatação ABNT e da numeração, então não escreva números de seção, figura ou tabela. Aceita Markdown: # a ##### para títulos, parágrafos, listas, **negrito**, *itálico*, > para citação longa e tabelas com | (com \"Tabela: título\" ou \"Quadro: título\" na linha de cima e \"Fonte: ...\" na de baixo). Cite com [@chave, p. 10] para (Silva, 2020, p. 10) ou @chave [p. 10] para Silva (2020, p. 10); as chaves estão em list_references. Referência cruzada: [[s2]], [[Figura 1]]. Nota de rodapé: ^[texto]. Não invente obras nem páginas.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents. Ele precisa estar aberto na tela do Norma."
+        },
+        "content": {
+          "type": "string",
+          "description": "Conteúdo em Markdown."
+        },
+        "section": {
+          "type": "string",
+          "description": "Insere no fim do texto desta seção, antes das subseções. Identificador de get_outline, como s2."
+        },
+        "after_text": {
+          "type": "string",
+          "description": "No lugar de section: insere depois do parágrafo que contém este trecho exato."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Por que mudar, em uma frase, para a pessoa decidir."
+        }
+      },
+      "required": [
+        "document",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Sugerir conteúdo novo",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_metadata",
+    "title": "Sugerir dados do trabalho",
+    "description": "Sugere mudar o resumo, as palavras-chave, as siglas, a capa e outros dados. Só entra se a pessoa aceitar no Norma. Envie só o que muda.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents. Ele precisa estar aberto na tela do Norma."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título do trabalho."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Subtítulo."
+        },
+        "titleEn": {
+          "type": "string",
+          "description": "Título em outra língua, só em artigos."
+        },
+        "author": {
+          "type": "string",
+          "description": "Autoria."
+        },
+        "authorNote": {
+          "type": "string",
+          "description": "Currículo breve e contato, só em artigos."
+        },
+        "institution": {
+          "type": "string",
+          "description": "Instituição."
+        },
+        "course": {
+          "type": "string",
+          "description": "Curso."
+        },
+        "city": {
+          "type": "string",
+          "description": "Cidade."
+        },
+        "year": {
+          "type": "string",
+          "description": "Ano."
+        },
+        "advisor": {
+          "type": "string",
+          "description": "Orientação."
+        },
+        "coadvisor": {
+          "type": "string",
+          "description": "Coorientação."
+        },
+        "degree": {
+          "type": "string",
+          "description": "Título pretendido, como Bacharel em Direito."
+        },
+        "dedication": {
+          "type": "string",
+          "description": "Dedicatória."
+        },
+        "acknowledgments": {
+          "type": "string",
+          "description": "Agradecimentos."
+        },
+        "epigraph": {
+          "type": "string",
+          "description": "Epígrafe."
+        },
+        "epigraphAuthor": {
+          "type": "string",
+          "description": "Autoria da epígrafe."
+        },
+        "abstractPt": {
+          "type": "string",
+          "description": "Resumo em português."
+        },
+        "keywordsPt": {
+          "type": "string",
+          "description": "Palavras-chave, separadas por ponto e vírgula."
+        },
+        "abstractEn": {
+          "type": "string",
+          "description": "Resumo em inglês."
+        },
+        "keywordsEn": {
+          "type": "string",
+          "description": "Keywords, separadas por ponto e vírgula."
+        },
+        "abbreviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "description": "Sigla."
+              },
+              "meaning": {
+                "type": "string",
+                "description": "Por extenso."
+              }
+            },
+            "required": [
+              "term",
+              "meaning"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Siglas a acrescentar ou corrigir. As outras continuam."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Por que mudar, em uma frase, para a pessoa decidir."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Sugerir dados do trabalho",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "add_references",
+    "title": "Sugerir referências",
+    "description": "Sugere acrescentar obras à lista de referências. Só entram se a pessoa aceitar no Norma. Informe só um: source, code ou items. As repetidas ficam de fora. A resposta traz a chave para citar cada obra em insert_content. Use apenas obras que existem; se tiver o DOI ou o ISBN, prefira code.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents. Ele precisa estar aberto na tela do Norma."
+        },
+        "source": {
+          "type": "string",
+          "description": "Referências em BibTeX ou RIS."
+        },
+        "code": {
+          "type": "string",
+          "description": "DOI ou ISBN: o Norma busca os dados."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "livro",
+                  "capitulo",
+                  "artigo",
+                  "academico",
+                  "site",
+                  "livre"
+                ],
+                "description": "\"livre\" é para o que não cabe nos outros, com a referência pronta em raw."
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "last": {
+                      "type": "string",
+                      "description": "Sobrenome."
+                    },
+                    "first": {
+                      "type": "string",
+                      "description": "Prenome."
+                    }
+                  },
+                  "required": [
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "corporate": {
+                "type": "string",
+                "description": "Instituição autora, quando não há pessoas."
+              },
+              "title": {
+                "type": "string",
+                "description": "Título."
+              },
+              "subtitle": {
+                "type": "string",
+                "description": "Subtítulo."
+              },
+              "edition": {
+                "type": "string",
+                "description": "Número da edição; vazio na primeira."
+              },
+              "city": {
+                "type": "string",
+                "description": "Cidade da publicação."
+              },
+              "publisher": {
+                "type": "string",
+                "description": "Editora."
+              },
+              "year": {
+                "type": "string",
+                "description": "Ano."
+              },
+              "pages": {
+                "type": "string",
+                "description": "Páginas, como 10-25."
+              },
+              "container": {
+                "type": "string",
+                "description": "Periódico, ou livro em que está o capítulo."
+              },
+              "editors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "last": {
+                      "type": "string",
+                      "description": "Sobrenome."
+                    },
+                    "first": {
+                      "type": "string",
+                      "description": "Prenome."
+                    }
+                  },
+                  "required": [
+                    "last"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Organizadores do livro, no capítulo."
+              },
+              "volume": {
+                "type": "string",
+                "description": "Volume."
+              },
+              "number": {
+                "type": "string",
+                "description": "Número ou fascículo."
+              },
+              "month": {
+                "type": "string",
+                "description": "Mês, como mar."
+              },
+              "thesisType": {
+                "type": "string",
+                "description": "Tipo do trabalho acadêmico, como Dissertação (Mestrado em Direito)."
+              },
+              "institution": {
+                "type": "string",
+                "description": "Instituição do trabalho acadêmico."
+              },
+              "url": {
+                "type": "string",
+                "description": "Endereço."
+              },
+              "accessed": {
+                "type": "string",
+                "description": "Data de acesso, AAAA-MM-DD."
+              },
+              "doi": {
+                "type": "string",
+                "description": "DOI."
+              },
+              "raw": {
+                "type": "string",
+                "description": "Referência pronta, só no tipo livre."
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200,
+          "description": "Obras por campos."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Por que mudar, em uma frase, para a pessoa decidir."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Sugerir referências",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_suggestions",
+    "title": "Ver as sugestões",
+    "description": "Mostra se as sugestões enviadas para o documento foram aceitas, recusadas ou ainda esperam.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Identificador do documento, de list_documents."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Ver as sugestões",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  }
+]

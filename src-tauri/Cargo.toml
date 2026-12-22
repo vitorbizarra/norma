@@ -1,6 +1,6 @@
 [package]
 name = "norma"
-version = "0.4.0"
+version = "0.5.0"
 description = "Editor de texto acadêmico com o padrão ABNT por padrão"
 authors = ["Vitor Bizarra"]
 license = "GPL-3.0-only"
@@ -28,6 +28,12 @@ tauri-plugin-updater = "2"
 # As mesmas do atualizador, para a busca por DOI e ISBN.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
+# Tools para assistentes de IA (MCP), e o PNG das páginas que uma delas devolve.
+rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io"] }
+tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"] }
+typst-render = "0.15.1"
+# A mesma do atualizador, para a extensão que conecta o Claude.
+zip = { version = "9", default-features = false }
 
 [profile.release]
 codegen-units = 1
@@ -39,6 +45,3 @@ strip = true
 [profile.dev.package."*"]
 debug = false
 opt-level = 2
-
-[dev-dependencies]
-typst-render = "0.15.1"

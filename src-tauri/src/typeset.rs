@@ -162,6 +162,38 @@ pub fn svg_pages(doc_json: String) -> Result<Vec<String>, String> {
         .collect())
 }
 
+/// Páginas pedidas em PNG, contadas a partir de 1, e o total de páginas do documento.
+pub fn png_pages(doc_json: String, first: usize, count: usize) -> Result<Rendered, String> {
+    let document = compile(doc_json)?;
+    let options = typst_render::RenderOptions {
+        pixel_per_pt: typst::utils::Scalar::new(1.5),
+        ..Default::default()
+    };
+    let pages = document
+        .pages()
+        .iter()
+        .skip(first.saturating_sub(1))
+        .take(count)
+        .map(|page| {
+            typst_render::render(page, &options)
+                .encode_png()
+                .map(|png| STANDARD.encode(png))
+                .map_err(|e| e.to_string())
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(Rendered {
+        total: document.pages().len(),
+        pages,
+    })
+}
+
+#[derive(serde::Serialize)]
+pub struct Rendered {
+    total: usize,
+    /// PNG em base64.
+    pages: Vec<String>,
+}
+
 #[cfg(test)]
 pub(crate) fn compile_for_test(doc_json: String) -> Result<PagedDocument, String> {
     compile(doc_json)
