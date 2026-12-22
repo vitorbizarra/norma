@@ -140,3 +140,7 @@ NORMA_PREVIEW_DIR=/some/folder cargo test --lib
 4. The release workflow builds the Windows, macOS and Linux installers and attaches them to a draft GitHub Release. Review the draft and publish it.
 
 The workflow stops if the tag does not match the app version or the notes are missing.
+
+## License
+
+[GPL-3.0](LICENSE).
