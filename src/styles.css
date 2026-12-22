@@ -1103,6 +1103,25 @@ input[type="checkbox"] {
   flex-shrink: 0;
 }
 
+/* Busca por DOI ou ISBN, no topo da referência nova. */
+.lookup {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lookup-row {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.lookup-row .btn {
+  flex-shrink: 0;
+}
+.lookup-result {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
 /* Conferência das referências importadas. */
 .import-paste {
   margin-top: 14px;

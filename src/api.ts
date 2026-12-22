@@ -106,6 +106,17 @@ export async function exportBackup(title: string, text: string): Promise<string 
   return path;
 }
 
+export interface LookupResult {
+  service: "doi" | "brasilapi" | "openlibrary";
+  data: unknown;
+}
+
+/** Busca uma obra pelo código; a consulta sai pelo Rust, sem abrir a CSP. */
+export async function lookupWork(kind: "doi" | "isbn", code: string): Promise<LookupResult> {
+  if (!inTauri) throw new Error("A busca só funciona no aplicativo.");
+  return kind === "doi" ? invoke("lookup_doi", { doi: code }) : invoke("lookup_isbn", { isbn: code });
+}
+
 export interface UpdateInfo {
   version: string;
   notes: string;
