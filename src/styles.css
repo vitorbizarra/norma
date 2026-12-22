@@ -255,6 +255,8 @@ button {
 }
 
 .doc-name {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 240px;
   overflow: hidden;
   white-space: nowrap;
@@ -1368,5 +1370,39 @@ input[type="checkbox"] {
 
 .ref-actions:focus-within {
   opacity: 1;
+}
+
+/* Janela estreita: abas e Exportar sempre visíveis; o título cede o espaço. */
+.tabs,
+.topbar .menu-wrap,
+.zoom {
+  flex-shrink: 0;
+}
+.tabs button {
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .topbar {
+    gap: 12px;
+    padding: 0 10px;
+  }
+  .tabs {
+    gap: 12px;
+  }
+  .sidebar {
+    width: 200px;
+  }
+  .sidebar.is-closed {
+    margin-left: -200px;
+  }
+}
+@media (max-width: 860px) {
+  /* O título já aparece no menu lateral. */
+  .doc-name {
+    display: none;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
 }
 
