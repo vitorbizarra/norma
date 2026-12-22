@@ -117,6 +117,7 @@
   },
   {
    "t": "figure",
+   "anchor": "_Ref1",
    "kind": "figura",
    "label": "Figura",
    "img": "img1.png",
@@ -134,6 +135,7 @@
   },
   {
    "t": "table",
+   "anchor": "_Ref2",
    "kind": "tabela",
    "label": "Tabela",
    "header": true,
@@ -297,6 +299,8 @@
   {
    "t": "h",
    "level": 2,
+   "number": "1.1",
+   "anchor": "_Ref3",
    "runs": [
     {
      "s": "OBJETIVOS"
@@ -395,6 +399,42 @@
      "s": "Conclusão."
     }
    ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    {
+     "s": "Como se vê na "
+    },
+    {
+     "s": "Figura 1",
+     "ref": "_Ref1"
+    },
+    {
+     "s": ", na "
+    },
+    {
+     "s": "Tabela 1",
+     "ref": "_Ref2"
+    },
+    {
+     "s": ", na seção "
+    },
+    {
+     "s": "1.1",
+     "ref": "_Ref3"
+    },
+    {
+     "s": " e no "
+    },
+    {
+     "s": "Apêndice A",
+     "ref": "_Ref4"
+    },
+    {
+     "s": "."
+    }
+   ]
   }
  ],
  "references": [
@@ -429,9 +469,13 @@
    "t": "h",
    "level": 1,
    "post": "apendice",
+   "anchor": "_Ref4",
    "runs": [
     {
-     "s": "APÊNDICE A – QUESTIONÁRIO"
+     "s": "APÊNDICE A"
+    },
+    {
+     "s": " – QUESTIONÁRIO"
     }
    ]
   },
