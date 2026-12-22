@@ -52,6 +52,7 @@ This is the PDF Norma produces:
 - Fill in a reference from its DOI or ISBN, then review it before saving.
 - Cross-references to sections, figures and tables. The number follows its target, with links in the PDF and fields in Word.
 - Version history on your computer: versions are saved as you edit, or by name, and you can preview and restore them.
+- Read-only access for AI assistants through MCP, off until you turn it on and limited to the documents you allow.
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
@@ -83,7 +84,8 @@ The interface is in Portuguese, with light and dark themes.
 - DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
 - So far, Norma has been tested only on Windows 10.
 - When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off in the version button at the bottom of the side menu.
-- The DOI and ISBN lookup only runs when you click "Buscar". Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
+- The DOI and ISBN lookup only runs when you click "Buscar", or when an assistant you allowed asks for it. Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
+- An AI assistant can send what it reads to the AI service it uses. Check whether your university allows it before you give it access to a document.
 - Version 0.1.0 has no updater: install the next version by hand, and the following ones will come through the app.
 
 ## Running it
@@ -100,6 +102,21 @@ npm run tauri dev
 ```
 
 To create the installer, run `npm run tauri build`. The first build takes a while because it compiles the typesetting engine.
+
+### AI assistants
+
+Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for assistants such as Claude. In the side menu, open "Assistentes de IA", turn the access on, tick the documents, and copy the configuration into your assistant. Norma has to be open.
+
+| Tool | What it does |
+|---|---|
+| `list_documents` | Lists the documents you allowed |
+| `get_outline` | Shows the sections, figures and tables |
+| `read_section` | Reads one section |
+| `search_text` | Searches the text, notes and captions |
+| `list_references` | Lists the formatted references and how often each is cited |
+| `check_document` | Points out missing sources, broken citations and empty fields |
+| `lookup_reference` | Looks up a DOI or ISBN |
+| `render_pages` | Shows up to 4 pages as images |
 
 ### Shortcuts
 
@@ -128,6 +145,8 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/abnt/` | Templates, references and citations |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
 | `src-tauri/src/history.rs` | Stores the version history |
+| `src-tauri/src/mcp.rs` | Connects AI assistants to the open app |
+| `src/mcp/` | Answers the assistants' requests |
 | `src-tauri/src/lookup.rs` | Queries the DOI and ISBN services |
 | `src/abnt/numbering.ts` | Numbers sections, figures and tables |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
