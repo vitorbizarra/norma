@@ -76,6 +76,183 @@
     "kind": "tabela"
    }
   ],
+  "abbreviations": {
+   "title": "Lista de siglas",
+   "items": [
+    {
+     "term": "SG01",
+     "meaning": "Significado da sigla de número 1"
+    },
+    {
+     "term": "SG02",
+     "meaning": "Significado da sigla de número 2"
+    },
+    {
+     "term": "SG03",
+     "meaning": "Significado da sigla de número 3"
+    },
+    {
+     "term": "SG04",
+     "meaning": "Significado da sigla de número 4"
+    },
+    {
+     "term": "SG05",
+     "meaning": "Significado da sigla de número 5"
+    },
+    {
+     "term": "SG06",
+     "meaning": "Significado da sigla de número 6"
+    },
+    {
+     "term": "SG07",
+     "meaning": "Significado da sigla de número 7"
+    },
+    {
+     "term": "SG08",
+     "meaning": "Significado da sigla de número 8"
+    },
+    {
+     "term": "SG09",
+     "meaning": "Significado da sigla de número 9"
+    },
+    {
+     "term": "SG10",
+     "meaning": "Significado da sigla de número 10"
+    },
+    {
+     "term": "SG11",
+     "meaning": "Significado da sigla de número 11"
+    },
+    {
+     "term": "SG12",
+     "meaning": "Significado da sigla de número 12"
+    },
+    {
+     "term": "SG13",
+     "meaning": "Significado da sigla de número 13"
+    },
+    {
+     "term": "SG14",
+     "meaning": "Significado da sigla de número 14"
+    },
+    {
+     "term": "SG15",
+     "meaning": "Significado da sigla de número 15"
+    },
+    {
+     "term": "SG16",
+     "meaning": "Significado da sigla de número 16"
+    },
+    {
+     "term": "SG17",
+     "meaning": "Significado da sigla de número 17"
+    },
+    {
+     "term": "SG18",
+     "meaning": "Significado da sigla de número 18"
+    },
+    {
+     "term": "SG19",
+     "meaning": "Significado da sigla de número 19"
+    },
+    {
+     "term": "SG20",
+     "meaning": "Significado da sigla de número 20"
+    },
+    {
+     "term": "SG21",
+     "meaning": "Significado da sigla de número 21"
+    },
+    {
+     "term": "SG22",
+     "meaning": "Significado da sigla de número 22"
+    },
+    {
+     "term": "SG23",
+     "meaning": "Significado da sigla de número 23"
+    },
+    {
+     "term": "SG24",
+     "meaning": "Significado da sigla de número 24"
+    },
+    {
+     "term": "SG25",
+     "meaning": "Significado da sigla de número 25"
+    },
+    {
+     "term": "SG26",
+     "meaning": "Significado da sigla de número 26"
+    },
+    {
+     "term": "SG27",
+     "meaning": "Significado da sigla de número 27"
+    },
+    {
+     "term": "SG28",
+     "meaning": "Significado da sigla de número 28"
+    },
+    {
+     "term": "SG29",
+     "meaning": "Significado da sigla de número 29"
+    },
+    {
+     "term": "SG30",
+     "meaning": "Significado da sigla de número 30"
+    },
+    {
+     "term": "SG31",
+     "meaning": "Significado da sigla de número 31"
+    },
+    {
+     "term": "SG32",
+     "meaning": "Significado da sigla de número 32"
+    },
+    {
+     "term": "SG33",
+     "meaning": "Significado da sigla de número 33"
+    },
+    {
+     "term": "SG34",
+     "meaning": "Significado da sigla de número 34"
+    },
+    {
+     "term": "SG35",
+     "meaning": "Significado da sigla de número 35"
+    },
+    {
+     "term": "SG36",
+     "meaning": "Significado da sigla de número 36"
+    },
+    {
+     "term": "SG37",
+     "meaning": "Significado da sigla de número 37"
+    },
+    {
+     "term": "SG38",
+     "meaning": "Significado da sigla de número 38"
+    },
+    {
+     "term": "SG39",
+     "meaning": "Significado da sigla de número 39"
+    },
+    {
+     "term": "SG40",
+     "meaning": "Significado da sigla de número 40"
+    },
+    {
+     "term": "SIGLA-MUITO-COMPRIDA-QUE-PASSA-DO-LIMITE",
+     "meaning": "Termo mais largo que a coluna"
+    },
+    {
+     "term": "SZ",
+     "meaning": "Significado comprido o bastante para ocupar mais de uma linha, com texto que continua até quebrar e se alinhar abaixo da primeira linha"
+    },
+    {
+     "term": "#strong[X]",
+     "meaning": "Marcação do Typst sai como texto: *a* _b_ $c$"
+    }
+   ]
+  },
   "toc": true
  },
  "body": [

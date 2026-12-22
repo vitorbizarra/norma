@@ -59,8 +59,9 @@
     "keywords": "ABNT; text editor; formatting."
    }
   ],
-  "toc": false,
-  "lists": []
+  "lists": [],
+  "abbreviations": null,
+  "toc": false
  },
  "body": [
   {

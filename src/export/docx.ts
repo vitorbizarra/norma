@@ -458,6 +458,22 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       );
     }
 
+    if (m.pre.abbreviations) {
+      const { title, items } = m.pre.abbreviations;
+      pre.push(preTitle(title));
+      // A coluna acompanha a maior sigla: cerca de 0,75 em por letra, mais o vão entre as colunas.
+      const widest = Math.max(...items.map((a) => a.term.length)) * m.settings.size * 0.75 * 20;
+      const hang = Math.round(Math.min(cm(5), widest)) + cm(0.75);
+      for (const a of items)
+        pre.push(
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            indent: { left: hang, hanging: hang },
+            children: [text(a.term), new TextRun({ children: [new Tab()] }), text(a.meaning)],
+          }),
+        );
+    }
+
     if (m.pre.toc) {
       pre.push(preTitle("Sumário"));
       pre.push(new TableOfContents("Sumário", { hyperlink: true, headingStyleRange: "1-5" }));

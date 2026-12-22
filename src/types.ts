@@ -21,6 +21,12 @@ export interface Examiner {
   institution: string;
 }
 
+/** Sigla e o que ela significa, por extenso. */
+export interface Abbreviation {
+  term: string;
+  meaning: string;
+}
+
 export interface Meta {
   institution: string;
   course: string;
@@ -50,6 +56,8 @@ export interface Meta {
   keywordsEn: string;
   approvalDate: string;
   examiners: Examiner[];
+  /** Lista de siglas, na ordem em que foram digitadas. */
+  abbreviations: Abbreviation[];
 }
 
 export interface Sections {
@@ -62,6 +70,8 @@ export interface Sections {
   abstractEn: boolean;
   /** Listas de ilustrações e de tabelas, uma por tipo presente no texto. */
   lists: boolean;
+  /** Lista de siglas, em ordem alfabética. */
+  abbreviations: boolean;
   toc: boolean;
 }
 

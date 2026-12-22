@@ -4,7 +4,7 @@ import type { JSONContent } from "@tiptap/core";
 import { kindById, LIST_ORDER } from "../abnt/illustrations";
 import { disambiguate, formatCitation, formatReference, sortReferences, type Run } from "../abnt/references";
 import { isArticle } from "../abnt/templates";
-import type { NormaDoc } from "../types";
+import type { Abbreviation, NormaDoc } from "../types";
 
 export type Block =
   | { t: "h"; level: number; number: string; runs: Run[]; post?: "apendice" | "anexo" }
@@ -61,6 +61,8 @@ export interface ExportModel {
     epigraph: { text: string; author: string } | null;
     abstracts: Abstract[];
     lists: { title: string; kind: string }[];
+    /** Lista de siglas, já em ordem alfabética. */
+    abbreviations: { title: string; items: Abbreviation[] } | null;
     toc: boolean;
   };
   body: Block[];
@@ -293,6 +295,15 @@ function buildBlocks(doc: NormaDoc): Built {
   return { body, post, images };
 }
 
+/** Siglas preenchidas, em ordem alfabética; sem nenhuma, a lista não vira página. */
+function abbreviationList(list: Abbreviation[]): ExportModel["pre"]["abbreviations"] {
+  const items = list
+    .map((a) => ({ term: a.term.trim(), meaning: a.meaning.trim() }))
+    .filter((a) => a.term)
+    .sort((a, b) => a.term.localeCompare(b.term, "pt-BR"));
+  return items.length ? { title: "Lista de siglas", items } : null;
+}
+
 export function toExportModel(source: NormaDoc): ExportModel {
   const doc = { ...source, references: disambiguate(source.references) };
   const m = doc.meta;
@@ -352,6 +363,7 @@ export function toExportModel(source: NormaDoc): ExportModel {
       epigraph: !article && s.epigraph ? { text: or(m.epigraph, "Epígrafe."), author: m.epigraphAuthor.trim() } : null,
       abstracts,
       lists,
+      abbreviations: !article && s.abbreviations ? abbreviationList(m.abbreviations) : null,
       toc: !article && s.toc,
     },
     body,

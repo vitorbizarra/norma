@@ -80,7 +80,6 @@
     "keywords": "ABNT; text editor; formatting."
    }
   ],
-  "toc": true,
   "lists": [
    {
     "title": "Lista de figuras",
@@ -90,7 +89,33 @@
     "title": "Lista de tabelas",
     "kind": "tabela"
    }
-  ]
+  ],
+  "abbreviations": {
+   "title": "Lista de siglas",
+   "items": [
+    {
+     "term": "ABNT",
+     "meaning": "Associação Brasileira de Normas Técnicas"
+    },
+    {
+     "term": "IBGE",
+     "meaning": "Instituto Brasileiro de Geografia e Estatística"
+    },
+    {
+     "term": "Inmetro",
+     "meaning": "Instituto Nacional de Metrologia, Qualidade e Tecnologia"
+    },
+    {
+     "term": "NBR",
+     "meaning": "Norma Brasileira"
+    },
+    {
+     "term": "TCC",
+     "meaning": "Trabalho de Conclusão de Curso"
+    }
+   ]
+  },
+  "toc": true
  },
  "body": [
   {
