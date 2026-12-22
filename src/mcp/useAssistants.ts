@@ -7,22 +7,24 @@ interface Settings {
   on: boolean;
   /** Ids dos documentos liberados. */
   docs: string[];
-  /** Algum assistente já se conectou neste computador. */
-  connected: boolean;
+  /** Assistentes que já se conectaram neste computador, do último para o primeiro. */
+  connected: string[];
 }
 
 const KEY = "norma.assistants";
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
 
 function read(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       on: s.on === true,
-      docs: Array.isArray(s.docs) ? s.docs.filter((d: unknown) => typeof d === "string") : [],
-      connected: s.connected === true,
+      docs: strings(s.docs),
+      connected: strings(s.connected),
     };
   } catch {
-    return { on: false, docs: [], connected: false };
+    return { on: false, docs: [], connected: [] };
   }
 }
 
@@ -49,8 +51,9 @@ export function useAssistants(all: Access, ready: boolean): Assistants {
 
   useEffect(() => {
     if (!inTauri || !settings.on || !ready) return;
-    const listening = onToolCall(async ({ id, tool, args }) => {
-      setSettings((s) => (s.connected ? s : { ...s, connected: true }));
+    const listening = onToolCall(async ({ id, tool, args, client }) => {
+      const name = client || "other";
+      setSettings((s) => (s.connected[0] === name ? s : { ...s, connected: [name, ...s.connected.filter((c) => c !== name)] }));
       // Aviso de que o assistente iniciou a ponte: não pede nada.
       if (tool === "hello") {
         mcpReply(id, { content: [] }).catch(() => {});
