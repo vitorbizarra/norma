@@ -1097,6 +1097,21 @@ input[type="checkbox"] {
   margin: 4px 0 10px 24px;
 }
 
+/* Ficha catalográfica anexada; o papel é branco também no tema escuro. */
+.card-field img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.card-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 /* Lista de siglas: sigla, significado e remover. */
 .abbr-row {
   display: grid;
