@@ -46,8 +46,8 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
         <button type="button" className="side-link" onClick={onNew}>
           <Plus size={16} strokeWidth={1.6} /> Novo documento
         </button>
-        <button type="button" className="side-link" onClick={onImport} title="Ctrl+O">
-          <FolderOpen size={16} strokeWidth={1.6} /> Abrir .docx…
+        <button type="button" className="side-link" onClick={onImport} title="Word (.docx) ou backup do Norma (.norma): Ctrl+O">
+          <FolderOpen size={16} strokeWidth={1.6} /> Abrir arquivo…
         </button>
       </div>
 
