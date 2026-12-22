@@ -105,7 +105,7 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 
 ### AI assistants
 
-Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for AI assistants. In the side menu, open "Assistentes de IA", choose the documents and pick your assistant. Claude, LM Studio, VS Code and Cursor connect with one click. The ChatGPT desktop app, Gemini CLI, Claude Code, Codex and other programs that accept local servers have the steps and the values to copy. Assistants that only accept servers on the internet, such as the ChatGPT and Gemini websites, cannot reach Norma. Norma has to be open.
+Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for AI assistants. In the side menu, open "Configurações", go to "Assistentes de IA", choose the documents and pick your assistant. Claude, LM Studio, VS Code and Cursor connect with one click. The ChatGPT desktop app, Gemini CLI, Claude Code, Codex and other programs that accept local servers have the steps and the values to copy. Assistants that only accept servers on the internet, such as the ChatGPT and Gemini websites, cannot reach Norma. Norma has to be open.
 
 | Tool | What it does |
 |---|---|

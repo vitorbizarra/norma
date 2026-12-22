@@ -105,7 +105,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 
 ### Assistentes de IA
 
-O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io) para assistentes de IA. No menu lateral, abra "Assistentes de IA", escolha os documentos e o assistente que você usa. Claude, LM Studio, VS Code e Cursor conectam com um clique. O ChatGPT para computador, o Gemini CLI, o Claude Code, o Codex e outros programas que aceitam servidores locais têm o passo a passo e os valores para copiar. Assistentes que só aceitam servidores na internet, como os sites do ChatGPT e do Gemini, não alcançam o Norma. O Norma precisa estar aberto.
+O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io) para assistentes de IA. No menu lateral, abra "Configurações", vá em "Assistentes de IA", escolha os documentos e o assistente que você usa. Claude, LM Studio, VS Code e Cursor conectam com um clique. O ChatGPT para computador, o Gemini CLI, o Claude Code, o Codex e outros programas que aceitam servidores locais têm o passo a passo e os valores para copiar. Assistentes que só aceitam servidores na internet, como os sites do ChatGPT e do Gemini, não alcançam o Norma. O Norma precisa estar aberto.
 
 | Tool | O que faz |
 |---|---|

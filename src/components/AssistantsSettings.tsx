@@ -1,17 +1,15 @@
-import { Check, Copy, Plug, X } from "lucide-react";
+import { Check, Copy, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { mcpCommand, mcpConnect } from "../api";
 import { CLIENTS, clientOf } from "../mcp/clients";
 import type { Assistants } from "../mcp/useAssistants";
 import type { DocSummary } from "../types";
-import { Dialog } from "./Dialog";
 
 interface Props {
   assistants: Assistants;
   docs: DocSummary[];
   /** Id do documento aberto. */
   current?: string;
-  onClose: () => void;
 }
 
 const QUESTIONS = ["O que falta no meu trabalho no Norma?", "Leia a introdução do meu trabalho no Norma e aponte o que está confuso.", "Quais referências do meu trabalho no Norma não foram citadas?"];
@@ -21,7 +19,7 @@ const SUGGEST = "Sugira correções de português para a introdução do meu tra
 type Step = "idle" | "opening" | "opened" | "missing" | "failed";
 
 /** Conecta um assistente de IA em três passos: escolher os documentos, conectar e perguntar. */
-export function AssistantsDialog({ assistants: a, docs, current, onClose }: Props) {
+export function AssistantsSettings({ assistants: a, docs, current }: Props) {
   const [command, setCommand] = useState("");
   const [copied, setCopied] = useState("");
   const [step, setStep] = useState<Step>("idle");
@@ -59,13 +57,7 @@ export function AssistantsDialog({ assistants: a, docs, current, onClose }: Prop
   };
 
   return (
-    <Dialog label="Assistentes de IA" wide onClose={onClose}>
-      <div className="modal-head">
-        <h2>Assistentes de IA</h2>
-        <button type="button" className="icon-btn" aria-label="Fechar" onClick={onClose}>
-          <X size={16} />
-        </button>
-      </div>
+    <>
       <p className="update-text">Converse com um assistente, como o Claude ou o ChatGPT, sobre o seu trabalho. Ele lê o texto, aponta o que falta e vê as páginas. Se você permitir, também sugere mudanças, e nada entra sem você aceitar.</p>
       <p className="muted update-text">
         O que ele lê é enviado ao serviço de IA. Confira se a sua universidade permite e não libere dados de outras pessoas sem autorização.
@@ -205,12 +197,6 @@ export function AssistantsDialog({ assistants: a, docs, current, onClose }: Prop
       <span className="sr-only" role="status">
         {copied && "Copiado."}
       </span>
-      <div className="form-actions">
-        <span className="tool-spacer" />
-        <button type="button" className="btn primary" onClick={onClose}>
-          Concluir
-        </button>
-      </div>
-    </Dialog>
+    </>
   );
 }
