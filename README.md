@@ -48,6 +48,7 @@ This is the PDF Norma produces:
 
 **Citations and references**
 - Forms for books, chapters, journal articles, theses and web pages, plus free text for anything else.
+- BibTeX and RIS import, from a file or pasted text. You check the list first, and duplicates are pointed out.
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
@@ -121,6 +122,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 |---|---|
 | `src/editor/` | The editor and its blocks: citations, footnotes, figures, tables |
 | `src/abnt/` | Templates, references and citations |
+| `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
 | `src/export/docx.ts` | Writes the DOCX |
 | `src/backup.ts` | Writes and checks the `.norma` backup |
