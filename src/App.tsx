@@ -17,8 +17,10 @@ import { footnoteEvents } from "./editor/nodes";
 import { toExportModel } from "./export/model";
 import { DataPanel } from "./panels/DataPanel";
 import { PreviewPanel } from "./panels/PreviewPanel";
+import { UpdateDialog } from "./components/UpdateDialog";
 import { ReferencesPanel } from "./panels/ReferencesPanel";
 import { useTheme } from "./theme";
+import { useUpdates } from "./updates";
 import type { DocSummary, NormaDoc, TemplateId } from "./types";
 
 type View = "write" | "data" | "refs" | "preview";
@@ -58,6 +60,8 @@ export default function App() {
   const [editor, setEditor] = useState<TEditor | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const pending = useRef<NormaDoc | null>(null);
+  /** Último salvamento, talvez ainda em curso. */
+  const saving = useRef<Promise<boolean>>(Promise.resolve(true));
   const docRef = useRef(doc);
   docRef.current = doc;
 
@@ -72,14 +76,27 @@ export default function App() {
     docStore.set({ references: disambiguate(doc?.references ?? []), settings: doc?.settings ?? null });
   }, [doc?.references, doc?.settings]);
 
+  /** Salva o que falta e espera o salvamento em curso; devolve se tudo foi gravado. */
   const flush = useCallback(() => {
     clearTimeout(saveTimer.current);
     const d = pending.current;
     pending.current = null;
-    return d
-      ? saveDocument(d).catch((e) => setToast({ text: `Não foi possível salvar: ${e}`, error: true }))
-      : Promise.resolve();
+    if (d)
+      saving.current = saveDocument(d).then(
+        () => true,
+        (e) => {
+          setToast({ text: `Não foi possível salvar: ${e}`, error: true });
+          // A alteração continua pendente, para a próxima tentativa.
+          if (docRef.current?.id === d.id) pending.current ??= d;
+          return false;
+        },
+      );
+    return saving.current;
   }, []);
+
+  const updates = useUpdates(flush);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  const [noticeClosed, setNoticeClosed] = useState(false);
 
   useEffect(() => {
     const onUnload = () => void flush();
@@ -238,7 +255,7 @@ export default function App() {
       // Com um diálogo aberto, só o Esc vale.
       if (picking && e.key === "Escape") return setPicking(false);
       if (exportOpen && e.key === "Escape") return setExportOpen(false);
-      if (picking || citation || note) return;
+      if (picking || citation || note || updatesOpen) return;
       if (mod && e.key === "\\") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -263,7 +280,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doc, openCitation, openNote, picking, exportOpen, citation, note]);
+  }, [doc, openCitation, openNote, picking, exportOpen, citation, note, updatesOpen]);
 
   const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
 
@@ -299,6 +316,9 @@ export default function App() {
         onImport={() => docxInput.current?.click()}
         onDelete={remove}
         onTheme={setTheme}
+        version={updates.version}
+        newVersion={updates.found?.version}
+        onUpdates={() => setUpdatesOpen(true)}
       />
 
       <main className="main">
@@ -447,6 +467,19 @@ export default function App() {
             setView("refs");
           }}
         />
+      )}
+
+      {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
+      {updates.found && !updatesOpen && !noticeClosed && (
+        <div className="update-notice" role="status">
+          <span>O Norma {updates.found.version} está disponível.</span>
+          <button type="button" className="btn primary" onClick={() => (setNoticeClosed(true), setUpdatesOpen(true))}>
+            Ver novidades
+          </button>
+          <button type="button" className="btn" onClick={() => setNoticeClosed(true)}>
+            Agora não
+          </button>
+        </div>
       )}
 
       {toast && (

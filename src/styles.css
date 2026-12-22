@@ -1452,6 +1452,64 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
 }
+/* Atualização do app */
+.version-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--faint);
+  font-size: 12px;
+}
+.version-btn:hover {
+  background: var(--hover);
+}
+.version-btn.is-new {
+  color: var(--text);
+  font-weight: 600;
+}
+.update-notice {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.update-notice span {
+  margin-right: 6px;
+}
+.update-text {
+  margin: 0 0 12px;
+}
+.update-notes {
+  max-height: 220px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.update-progress {
+  width: 100%;
+  margin-bottom: 12px;
+  accent-color: var(--accent);
+}
+.update-error {
+  color: var(--danger);
+}
+
 .import-link {
   display: inline-flex;
   align-items: center;
