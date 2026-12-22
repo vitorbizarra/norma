@@ -7,6 +7,7 @@ import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { Dialog } from "./components/Dialog";
+import type { FindRequest } from "./components/FindBar";
 import { NoteDialog } from "./components/NoteDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
@@ -50,6 +51,7 @@ export default function App() {
   const [picking, setPicking] = useState(false);
   const [citation, setCitation] = useState<CitationState>(null);
   const [note, setNote] = useState<NoteState>(null);
+  const [find, setFind] = useState<FindRequest | null>(null);
   const [importing, setImporting] = useState(false);
   const docxInput = useRef<HTMLInputElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -211,6 +213,13 @@ export default function App() {
     setNote(null);
   };
 
+  const openFind = useCallback((replace: boolean) => {
+    setView("write");
+    setFind((f) => ({ replace, seq: (f?.seq ?? 0) + 1 }));
+  }, []);
+  // A busca é do documento aberto: ao trocar, ela fecha.
+  useEffect(() => setFind(null), [doc?.id]);
+
   // Abrir um .docx: vira um documento novo do Norma.
   const importFile = async (file: File) => {
     flush();
@@ -248,6 +257,10 @@ export default function App() {
       } else if (mod && e.altKey && e.key.toLowerCase() === "f" && doc) {
         e.preventDefault();
         openNote();
+      } else if (mod && !e.altKey && !e.shiftKey && ["f", "h"].includes(e.key.toLowerCase())) {
+        // Sem documento, a tecla também não abre a busca do navegador.
+        e.preventDefault();
+        if (doc) openFind(e.key.toLowerCase() === "h");
       } else if (mod && e.key.toLowerCase() === "o" && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         docxInput.current?.click();
@@ -263,7 +276,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doc, openCitation, openNote, picking, exportOpen, citation, note]);
+  }, [doc, openCitation, openNote, openFind, picking, exportOpen, citation, note]);
 
   const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
 
@@ -375,6 +388,9 @@ export default function App() {
             onInsertCitation={openCitation}
             onInsertFootnote={openNote}
             onError={(text) => setToast({ text, error: true })}
+            find={find}
+            onFind={() => openFind(false)}
+            onFindClose={() => setFind(null)}
           />
         )}
         {!loaded ? null : !doc ? (

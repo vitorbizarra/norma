@@ -491,6 +491,58 @@ button {
 
 /* --------------------------------------------------------- A folha */
 
+/* Localizar e substituir */
+.find-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.find-row input.find-input {
+  width: 280px;
+  min-width: 0;
+  margin-right: 4px;
+}
+.find-row .btn {
+  margin-right: 4px;
+}
+.find-status {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.find-place {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Cores próprias nos dois temas; o !important vence o fundo transparente das legendas. */
+.find-hit,
+.find-text .fn-ref::after,
+.find-caption > * > .fig-caption .fig-input,
+.find-source > * > .fig-source .fig-input {
+  background: #ffe9a3 !important;
+  color: #111111;
+}
+.find-hit.is-current,
+.is-current-text .fn-ref::after,
+.is-current-caption > * > .fig-caption .fig-input,
+.is-current-source > * > .fig-source .fig-input {
+  background: #ffb74a !important;
+  outline: 1px solid #8a5200;
+}
+
 .sheet-scroll {
   flex: 1;
   overflow: auto;
