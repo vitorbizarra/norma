@@ -1216,7 +1216,7 @@ input[type="checkbox"] {
   font-weight: 600;
 }
 .import-list.assist-docs {
-  max-height: 22vh;
+  max-height: 17vh;
 }
 .assist-config {
   overflow-x: auto;
@@ -1228,13 +1228,46 @@ input[type="checkbox"] {
   font: 12.5px/1.5 ui-monospace, Consolas, monospace;
   user-select: text;
 }
-.assist-copied {
-  margin-left: 10px;
-  font-size: 13px;
-  color: var(--muted);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.assist-last {
-  margin: 14px 0 0;
+.assist-connect {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.assist-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.assist-link {
+  user-select: text;
+}
+.assist-questions {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.assist-questions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.assist-other {
+  margin-top: 14px;
+}
+.assist-other summary {
+  cursor: pointer;
 }
 
 /* Conferência das referências importadas. */

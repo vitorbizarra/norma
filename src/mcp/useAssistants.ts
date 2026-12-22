@@ -7,6 +7,8 @@ interface Settings {
   on: boolean;
   /** Ids dos documentos liberados. */
   docs: string[];
+  /** Algum assistente já se conectou neste computador. */
+  connected: boolean;
 }
 
 const KEY = "norma.assistants";
@@ -14,16 +16,20 @@ const KEY = "norma.assistants";
 function read(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { on: s.on === true, docs: Array.isArray(s.docs) ? s.docs.filter((d: unknown) => typeof d === "string") : [] };
+    return {
+      on: s.on === true,
+      docs: Array.isArray(s.docs) ? s.docs.filter((d: unknown) => typeof d === "string") : [],
+      connected: s.connected === true,
+    };
   } catch {
-    return { on: false, docs: [] };
+    return { on: false, docs: [], connected: false };
   }
 }
 
 export interface Assistants extends Settings {
   error: string;
   /** Último pedido atendido, nesta sessão. */
-  last: { tool: string; title: string; at: number } | null;
+  last: { title: string; at: number } | null;
   setOn: (on: boolean) => void;
   allow: (id: string, allowed: boolean) => void;
 }
@@ -44,11 +50,17 @@ export function useAssistants(all: Access, ready: boolean): Assistants {
   useEffect(() => {
     if (!inTauri || !settings.on || !ready) return;
     const listening = onToolCall(async ({ id, tool, args }) => {
+      setSettings((s) => (s.connected ? s : { ...s, connected: true }));
+      // Aviso de que o assistente iniciou a ponte: não pede nada.
+      if (tool === "hello") {
+        mcpReply(id, { content: [] }).catch(() => {});
+        return;
+      }
       // Lido a cada pedido: tirar a permissão vale na hora.
       const documents = () => current.current.all.documents().filter((d) => current.current.settings.docs.includes(d.id));
       const title = documents().find((d) => d.id === args.document)?.title ?? "";
       const reply = await runTool(tool, args, { documents, load: (doc) => current.current.all.load(doc) });
-      setLast({ tool, title, at: Date.now() });
+      setLast({ title, at: Date.now() });
       mcpReply(id, reply).catch(() => {});
     });
     setError("");

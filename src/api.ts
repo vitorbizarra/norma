@@ -84,6 +84,8 @@ export const mcpStart = () => invoke<void>("mcp_start");
 export const mcpStop = () => invoke<void>("mcp_stop");
 /** Executável que o assistente inicia, com o argumento "mcp". */
 export const mcpCommand = () => invoke<string>("mcp_command");
+/** Abre no Claude a extensão do Norma. `false` se o Claude não estiver instalado. */
+export const mcpConnectClaude = () => invoke<boolean>("mcp_connect_claude");
 export const mcpReply = (id: number, reply: ToolReply) => invoke<void>("mcp_reply", { id, reply });
 export const onToolCall = (handle: (call: ToolCall) => void) => listen<ToolCall>("mcp-request", (e) => handle(e.payload));
 /** Páginas em PNG (base64) e o total de páginas. */
