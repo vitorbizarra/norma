@@ -491,6 +491,58 @@ button {
 
 /* --------------------------------------------------------- A folha */
 
+/* Localizar e substituir */
+.find-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.find-row input.find-input {
+  width: 280px;
+  min-width: 0;
+  margin-right: 4px;
+}
+.find-row .btn {
+  margin-right: 4px;
+}
+.find-status {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.find-place {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Cores próprias nos dois temas; o !important vence o fundo transparente das legendas. */
+.find-hit,
+.find-text .fn-ref::after,
+.find-caption > * > .fig-caption .fig-input,
+.find-source > * > .fig-source .fig-input {
+  background: #ffe9a3 !important;
+  color: #111111;
+}
+.find-hit.is-current,
+.is-current-text .fn-ref::after,
+.is-current-caption > * > .fig-caption .fig-input,
+.is-current-source > * > .fig-source .fig-input {
+  background: #ffb74a !important;
+  outline: 1px solid #8a5200;
+}
+
 .sheet-scroll {
   flex: 1;
   overflow: auto;
@@ -1452,6 +1504,64 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
 }
+/* Atualização do app */
+.version-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--faint);
+  font-size: 12px;
+}
+.version-btn:hover {
+  background: var(--hover);
+}
+.version-btn.is-new {
+  color: var(--text);
+  font-weight: 600;
+}
+.update-notice {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.update-notice span {
+  margin-right: 6px;
+}
+.update-text {
+  margin: 0 0 12px;
+}
+.update-notes {
+  max-height: 220px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.update-progress {
+  width: 100%;
+  margin-bottom: 12px;
+  accent-color: var(--accent);
+}
+.update-error {
+  color: var(--danger);
+}
+
 .import-link {
   display: inline-flex;
   align-items: center;

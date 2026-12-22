@@ -1,6 +1,7 @@
 // Ponte com o Rust. Fora do Tauri (vite no navegador, para desenvolver a
 // interface) os documentos ficam no localStorage e a prévia não existe.
-import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { save } from "@tauri-apps/plugin-dialog";
 import type { DocSummary, NormaDoc } from "./types";
@@ -9,7 +10,7 @@ import type { ExportModel } from "./export/model";
 export const inTauri = "__TAURI_INTERNALS__" in window;
 
 /** Roda `before` e espera terminar antes de a janela fechar. */
-export function onAppClose(before: () => Promise<void>): () => void {
+export function onAppClose(before: () => Promise<unknown>): () => void {
   if (!inTauri) return () => {};
   const off = getCurrentWindow().onCloseRequested(async () => {
     await before();
@@ -90,3 +91,17 @@ export async function exportDocx(title: string, bytes: Uint8Array): Promise<stri
   await invoke("write_file", { path, bytes: Array.from(bytes) });
   return path;
 }
+
+export interface UpdateInfo {
+  version: string;
+  notes: string;
+}
+
+/** Só o app instalado e assinado se atualiza. */
+export const updatesAvailable = async () => inTauri && (await invoke<boolean>("updates_available"));
+export const appVersion = () => getVersion();
+export const checkUpdate = () => invoke<UpdateInfo | null>("check_update");
+export const downloadUpdate = (onProgress: (v: number) => void) =>
+  invoke<void>("download_update", { progress: new Channel<number>(onProgress) });
+/** Instala e reabre o app; no Windows, o processo termina durante a chamada. */
+export const installUpdate = () => invoke<void>("install_update");

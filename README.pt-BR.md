@@ -42,6 +42,7 @@ Este é o PDF que o Norma gera:
 - Cinco níveis de seção (NBR 6024), citação longa, notas de rodapé, listas, apêndices e anexos.
 - Figura, gráfico, fotografia, mapa, esquema, fluxograma, tabela e quadro, cada tipo com numeração, título e fonte.
 - As opções que a ABNT tolera: Times New Roman ou Arial, texto em 12 ou 11 pt e citações no estilo de 2023 ou de 2002.
+- Localizar e substituir no texto, nas notas de rodapé, nas legendas e nas fontes.
 
 **Citações e referências**
 - Formulários para livro, capítulo, artigo de periódico, trabalho acadêmico e página da internet, e texto livre para o resto.
@@ -52,6 +53,7 @@ Este é o PDF que o Norma gera:
 - Exportação em DOCX com os títulos, o sumário, as legendas e as notas do próprio Word.
 - Importação de DOCX, para continuar um trabalho já começado.
 - Salvamento automático, com os documentos guardados só no seu computador.
+- Atualização dentro do app: ele avisa quando há versão nova e instala quando você pedir.
 
 A interface é em português, com tema claro e escuro.
 
@@ -73,10 +75,14 @@ A interface é em português, com tema claro e escuro.
 - O Word quebra as linhas do jeito dele, então o DOCX pode variar uma página ou outra em relação ao PDF.
 - A importação de DOCX deixa de fora a capa e as demais páginas antes da introdução. O resumo é mantido, e as referências entram como texto livre.
 - Até agora, o Norma só foi testado no Windows 10.
+- Ao abrir, o Norma pergunta ao GitHub se há versão nova. Nenhum documento é enviado, e dá para desligar a verificação no botão da versão, no pé do menu lateral.
+- A versão 0.1.0 não tem atualizador: instale a próxima à mão, e as seguintes chegam pelo app.
 
 ## Como rodar
 
-Ainda não há instalador para baixar, então é preciso compilar. Você precisa de [Node.js](https://nodejs.org), [Rust](https://rustup.rs) e dos [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
+Os instaladores para Windows, macOS e Linux estão na [página de releases](https://github.com/vitorbizarra/norma/releases/latest).
+
+Para compilar, você precisa de [Node.js](https://nodejs.org), [Rust](https://rustup.rs) e dos [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
 
 ```sh
 git clone https://github.com/vitorbizarra/norma.git
@@ -91,6 +97,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 
 | Teclas | Ação |
 |---|---|
+| `Ctrl+F` / `Ctrl+H` | Localizar / localizar e substituir |
 | `Ctrl+Shift+C` | Inserir citação |
 | `Ctrl+Alt+F` | Inserir nota de rodapé |
 | `Ctrl+Enter` | Quebra de página |
@@ -139,4 +146,12 @@ NORMA_PREVIEW_DIR=/alguma/pasta cargo test --lib
 3. Leve para a `master`, crie a tag e envie: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 4. O workflow de release gera os instaladores para Windows, macOS e Linux e os anexa a um rascunho de GitHub Release. Revise o rascunho e publique.
 
-O workflow para se a tag for diferente da versão do app ou se faltarem as notas.
+O workflow para se a tag for diferente da versão do app ou se faltarem as notas ou as chaves de assinatura. Quem já instalou só vê a atualização depois que você publica o rascunho, então confira antes se o job `check-updater` passou.
+
+#### Chave de assinatura
+
+As atualizações são assinadas. A chave pública fica em `src-tauri/tauri.conf.json`, e a privada, nos secrets `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` do repositório. Guarde uma cópia dos dois: sem eles, quem já instalou nunca mais recebe atualizações. Uma compilação sem chave pública funciona normalmente, mas não se atualiza.
+
+## Licença
+
+[GPL-3.0](LICENSE).

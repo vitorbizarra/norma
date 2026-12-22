@@ -1,4 +1,5 @@
 mod typeset;
+mod updater;
 
 use std::fs;
 use std::path::PathBuf;
@@ -118,6 +119,8 @@ pub fn run() {
     typeset::warm_up();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::PendingUpdate::default())
         .invoke_handler(tauri::generate_handler![
             list_documents,
             load_document,
@@ -125,7 +128,11 @@ pub fn run() {
             delete_document,
             render_pages,
             export_pdf,
-            write_file
+            write_file,
+            updater::updates_available,
+            updater::check_update,
+            updater::download_update,
+            updater::install_update
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Norma");
