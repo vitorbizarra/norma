@@ -9,6 +9,7 @@ import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { CrossrefDialog } from "./components/CrossrefDialog";
+import { AssistantsDialog } from "./components/AssistantsDialog";
 import { HistoryDialog } from "./components/HistoryDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
@@ -25,6 +26,7 @@ import { DataPanel } from "./panels/DataPanel";
 import { PreviewPanel } from "./panels/PreviewPanel";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { ReferencesPanel } from "./panels/ReferencesPanel";
+import { useAssistants } from "./mcp/useAssistants";
 import { useTheme } from "./theme";
 import { useUpdates } from "./updates";
 import { useZoom } from "./zoom";
@@ -118,6 +120,19 @@ export default function App() {
   }, []);
 
   const updates = useUpdates(flush);
+  const [assistantsOpen, setAssistantsOpen] = useState(false);
+  const assistants = useAssistants(
+    {
+      documents: () => docs,
+      load: async (id) => {
+        if (docRef.current?.id === id) return docRef.current;
+        // O documento que acabou de sair da tela pode ainda estar sendo salvo.
+        await flush();
+        return normalizeDoc(await loadDocument(id));
+      },
+    },
+    loaded,
+  );
   const [updatesOpen, setUpdatesOpen] = useState(false);
   const [noticeClosed, setNoticeClosed] = useState(false);
 
@@ -332,7 +347,7 @@ export default function App() {
     }
   };
 
-  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || updatesOpen || newerFile !== null;
+  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || assistantsOpen || updatesOpen || newerFile !== null;
   const zoomView = doc && (view === "write" || view === "preview") ? view : null;
   const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
 
@@ -417,6 +432,8 @@ export default function App() {
         version={updates.version}
         newVersion={updates.found?.version}
         onUpdates={() => setUpdatesOpen(true)}
+        assistantsOn={inTauri ? assistants.on : undefined}
+        onAssistants={() => setAssistantsOpen(true)}
       />
 
       <main className="main">
@@ -602,6 +619,7 @@ export default function App() {
           onClose={() => setNewerFile(null)}
         />
       )}
+      {assistantsOpen && <AssistantsDialog assistants={assistants} docs={docs} onClose={() => setAssistantsOpen(false)} />}
       {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
       {updates.found && !updatesOpen && !noticeClosed && (
         <div className="update-notice" role="status">

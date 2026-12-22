@@ -2,6 +2,7 @@
 // interface) os documentos ficam no localStorage e a prévia não existe.
 import { getVersion } from "@tauri-apps/api/app";
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { save } from "@tauri-apps/plugin-dialog";
 import type { DocSummary, NormaDoc } from "./types";
@@ -67,6 +68,27 @@ export const deleteVersion = (id: string, version: number) => invoke<void>("hist
 export const saveVersion = async (doc: NormaDoc, name = "") => {
   if (inTauri) await invoke("history_save", { id: doc.id, doc, name, offset: -new Date().getTimezoneOffset() });
 };
+
+/** Resposta de uma tool ao assistente de IA. */
+export interface ToolReply {
+  content: ({ type: "text"; text: string } | { type: "png"; data: string })[];
+  error?: boolean;
+}
+export interface ToolCall {
+  id: number;
+  tool: string;
+  args: Record<string, unknown>;
+}
+
+export const mcpStart = () => invoke<void>("mcp_start");
+export const mcpStop = () => invoke<void>("mcp_stop");
+/** Executável que o assistente inicia, com o argumento "mcp". */
+export const mcpCommand = () => invoke<string>("mcp_command");
+export const mcpReply = (id: number, reply: ToolReply) => invoke<void>("mcp_reply", { id, reply });
+export const onToolCall = (handle: (call: ToolCall) => void) => listen<ToolCall>("mcp-request", (e) => handle(e.payload));
+/** Páginas em PNG (base64) e o total de páginas. */
+export const renderPng = (model: ExportModel, first: number, count: number) =>
+  invoke<{ total: number; pages: string[] }>("mcp_render", { model: JSON.stringify(model), first, count });
 
 export async function renderPages(model: ExportModel): Promise<string[]> {
   if (!inTauri) throw new Error("A prévia paginada só funciona no aplicativo.");

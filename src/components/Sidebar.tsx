@@ -1,4 +1,4 @@
-import { FileText, FolderOpen, PanelLeftClose, Plus, Trash2 } from "lucide-react";
+import { Bot, FileText, FolderOpen, PanelLeftClose, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { templateById } from "../abnt/templates";
 import type { ThemeChoice } from "../theme";
@@ -20,6 +20,9 @@ interface Props {
   version: string;
   newVersion?: string;
   onUpdates: () => void;
+  /** Se assistentes de IA têm acesso agora; ausente fora do aplicativo. */
+  assistantsOn?: boolean;
+  onAssistants: () => void;
 }
 
 const when = (ms: number) => {
@@ -30,7 +33,7 @@ const when = (ms: number) => {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 };
 
-export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onImport, onDelete, onTheme, version, newVersion, onUpdates }: Props) {
+export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onImport, onDelete, onTheme, version, newVersion, onUpdates, assistantsOn, onAssistants }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
@@ -92,6 +95,15 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
           </div>
         ))}
       </nav>
+
+      {assistantsOn !== undefined && (
+        <div className="sidebar-assist">
+          <button type="button" className="side-link" onClick={onAssistants}>
+            <Bot size={16} strokeWidth={1.6} /> Assistentes de IA
+            {assistantsOn && <span className="side-state" role="img" aria-label="Ligado" title="Ligado" />}
+          </button>
+        </div>
+      )}
 
       <div className="sidebar-foot">
         <ThemeSwitcher value={theme} onChange={onTheme} />

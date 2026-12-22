@@ -1,5 +1,6 @@
 mod history;
 mod lookup;
+mod mcp;
 mod typeset;
 mod updater;
 
@@ -140,12 +141,22 @@ fn write_text(path: PathBuf, text: String) -> Result<(), String> {
     write_and_swap(&path, &text).map_err(|e| format!("Não foi possível salvar o arquivo: {e}"))
 }
 
+fn context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
+/// Servidor MCP pela entrada e saída padrão, sem janela.
+pub fn mcp_bridge() {
+    mcp::bridge(&context().config().identifier)
+}
+
 pub fn run() {
     typeset::warm_up();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::PendingUpdate::default())
+        .manage(mcp::Mcp::default())
         .invoke_handler(tauri::generate_handler![
             list_documents,
             load_document,
@@ -161,11 +172,16 @@ pub fn run() {
             history::history_delete,
             lookup::lookup_doi,
             lookup::lookup_isbn,
+            mcp::mcp_start,
+            mcp::mcp_stop,
+            mcp::mcp_reply,
+            mcp::mcp_render,
+            mcp::mcp_command,
             updater::updates_available,
             updater::check_update,
             updater::download_update,
             updater::install_update
         ])
-        .run(tauri::generate_context!())
+        .run(context())
         .expect("erro ao iniciar o Norma");
 }
