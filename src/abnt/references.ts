@@ -59,7 +59,7 @@ const people = (list: Person[]) => list.filter((p) => t(p.last) || t(p.first));
 /** "SOBRENOME, Prenome"; até três autores todos, quatro ou mais: o primeiro + et al. */
 function authorList(list: Person[]): string {
   const ps = people(list);
-  const one = (p: Person) => (t(p.first) ? `${upper(t(p.last))}, ${t(p.first)}` : upper(t(p.last)));
+  const one = (p: Person) => (t(p.first) && t(p.last) ? `${upper(t(p.last))}, ${t(p.first)}` : upper(t(p.last) || t(p.first)));
   if (ps.length > 3) return `${one(ps[0])} et al.`;
   return ps.map(one).join("; ");
 }
@@ -109,7 +109,8 @@ function titleRuns(title: string, subtitle: string, bold: boolean): Run[] {
 function imprint(city: string, publisher: string, year: string): string {
   const c = t(city) || "[S. l.]";
   const p = t(publisher) || "[s. n.]";
-  return `${c}: ${p}, ${t(year) || "[s. d.]"}.`;
+  const place = !t(city) && !t(publisher) ? "[S. l.: s. n.]" : `${c}: ${p}`;
+  return `${place}, ${t(year) || "[s. d.]"}.`;
 }
 
 /** Referência em texto livre: negrito entre **asteriscos** vira destaque. */
@@ -195,12 +196,14 @@ export function formatReference(r: Reference): Run[] {
 /** Junta trechos vizinhos de mesma formatação e normaliza espaços. */
 function merge(runs: Run[]): Run[] {
   const out: Run[] = [];
-  for (const r of runs) {
+  for (const run of runs) {
     const prev = out[out.length - 1];
+    // Título que já termina em pontuação ("Por quê?") não ganha outro ponto.
+    const r = prev && /[.!?…]$/.test(prev.s) && /^\.(\s|$)/.test(run.s) ? { ...run, s: run.s.slice(1) } : run;
     if (prev && !!prev.b === !!r.b && !!prev.i === !!r.i) prev.s += r.s;
     else out.push({ ...r });
   }
-  for (const r of out) r.s = r.s.replace(/\s{2,}/g, " ").replace(/\.\./g, ".");
+  for (const r of out) r.s = r.s.replace(/\s{2,}/g, " ").replace(/(?<!\.)\.\.(?!\.)/g, ".");
   if (out.length) out[out.length - 1].s = out[out.length - 1].s.trimEnd();
   return out;
 }
@@ -218,37 +221,56 @@ export function sortReferences(refs: Reference[]): Reference[] {
 
 export type CitationMode = "paren" | "narrative";
 
+/** Só mexe em nomes digitados todos em maiúsculas ou minúsculas: "McDonald" fica como está. */
 function titleCase(s: string): string {
+  if (s !== s.toLocaleUpperCase("pt-BR") && s !== s.toLocaleLowerCase("pt-BR")) return s;
   return s
     .toLocaleLowerCase("pt-BR")
     .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toLocaleUpperCase("pt-BR"));
 }
 
+const YEAR = /\b(1[5-9]|20)\d{2}\b/g;
+
 /** Ano da obra; no texto livre, o último ano que aparece nela. */
 export function refYear(r: Reference): string {
   if (r.type !== "livre") return t(r.year);
-  return t(r.raw).match(/\b(1[5-9]|20)\d{2}\b/g)?.pop() ?? "";
+  // O ano do acesso não é o da obra.
+  return t(r.raw).split(/dispon[ií]vel em|acesso em/i)[0].match(YEAR)?.pop() ?? "";
+}
+
+/** Autoria de uma referência em texto livre: "SILVA, J.; SOUZA, M. Título…" ou "IBGE. Título…". */
+function rawAuthors(raw: string): { names: string[]; person: boolean; etAl: boolean } {
+  const text = t(raw).replace(/\*\*/g, "");
+  const names: string[] = [];
+  for (const part of text.split(";")) {
+    const m = /^\s*(\p{Lu}[\p{Lu}\s'’-]+),/u.exec(part);
+    if (!m) break;
+    names.push(t(m[1]));
+  }
+  if (names.length) return { names, person: true, etAl: /^[^;]*?\bet al\b/i.test(text) };
+  return { names: [text.split(/[,.;]/)[0] ?? ""], person: false, etAl: false };
 }
 
 function citationNames(r: Reference, style: CitationStyle, inParens: boolean): string {
-  if (r.type === "livre") {
-    // "SOBRENOME, Nome. Título…": a entrada vai até a primeira vírgula ou ponto.
-    const head = t(r.raw).replace(/\*\*/g, "").split(/[,.;]/)[0] ?? "";
-    const caps = inParens && style === "2002";
-    return caps ? upper(head) : titleCase(head);
-  }
-  const ps = people(r.authors).map((p) => t(p.last));
   const caps = inParens && style === "2002";
   const fmt = (s: string) => (caps ? upper(s) : titleCase(s));
-  if (ps.length === 0) {
-    if (t(r.corporate)) return caps ? upper(t(r.corporate)) : t(r.corporate);
-    const first = t(r.title).split(/\s+/)[0] ?? "";
-    return `${caps ? upper(first) : first}...`;
+  const join = (names: string[], etAl = false) => {
+    if (etAl || names.length > 3) return `${fmt(names[0])} et al.`;
+    if (inParens) return names.map(fmt).join("; ");
+    if (names.length === 1) return fmt(names[0]);
+    return `${names.slice(0, -1).map(fmt).join(", ")} e ${fmt(names[names.length - 1])}`;
+  };
+  if (r.type === "livre") {
+    const { names, person, etAl } = rawAuthors(r.raw);
+    if (person) return join(names, etAl);
+    // Siglas de entidades ("IBGE", "OMS") continuam em maiúsculas.
+    return caps ? upper(names[0]) : /^\p{Lu}{2,5}$/u.test(names[0]) ? names[0] : titleCase(names[0]);
   }
-  if (ps.length > 3) return `${fmt(ps[0])} et al.`;
-  if (inParens) return ps.map(fmt).join("; ");
-  if (ps.length === 1) return fmt(ps[0]);
-  return `${ps.slice(0, -1).map(fmt).join(", ")} e ${fmt(ps[ps.length - 1])}`;
+  const ps = people(r.authors).map((p) => t(p.last) || t(p.first));
+  if (ps.length) return join(ps);
+  if (t(r.corporate)) return caps ? upper(t(r.corporate)) : t(r.corporate);
+  const first = t(r.title).split(/\s+/)[0] ?? "";
+  return `${caps ? upper(first) : first}...`;
 }
 
 /** "(Silva; Souza, 2020, p. 15)" ou "Silva e Souza (2020, p. 15)". */
