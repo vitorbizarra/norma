@@ -32,6 +32,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io"] }
 tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"] }
 typst-render = "0.15.1"
+# A mesma do atualizador, para a extensão que conecta o Claude.
+zip = { version = "9", default-features = false }
 
 [profile.release]
 codegen-units = 1

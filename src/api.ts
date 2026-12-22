@@ -78,12 +78,16 @@ export interface ToolCall {
   id: number;
   tool: string;
   args: Record<string, unknown>;
+  /** O assistente que pediu; vazio se a configuração não disser. */
+  client: string;
 }
 
 export const mcpStart = () => invoke<void>("mcp_start");
 export const mcpStop = () => invoke<void>("mcp_stop");
-/** Executável que o assistente inicia, com o argumento "mcp". */
+/** Executável que o assistente inicia, com o argumento "mcp-" e o nome do assistente. */
 export const mcpCommand = () => invoke<string>("mcp_command");
+/** Abre a instalação do Norma no assistente. `false` se ele não estiver instalado. */
+export const mcpConnect = (client: string) => invoke<boolean>("mcp_connect", { client });
 export const mcpReply = (id: number, reply: ToolReply) => invoke<void>("mcp_reply", { id, reply });
 export const onToolCall = (handle: (call: ToolCall) => void) => listen<ToolCall>("mcp-request", (e) => handle(e.payload));
 /** Páginas em PNG (base64) e o total de páginas. */

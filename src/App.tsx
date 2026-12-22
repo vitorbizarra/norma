@@ -619,7 +619,7 @@ export default function App() {
           onClose={() => setNewerFile(null)}
         />
       )}
-      {assistantsOpen && <AssistantsDialog assistants={assistants} docs={docs} onClose={() => setAssistantsOpen(false)} />}
+      {assistantsOpen && <AssistantsDialog assistants={assistants} docs={docs} current={doc?.id} onClose={() => setAssistantsOpen(false)} />}
       {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
       {updates.found && !updatesOpen && !noticeClosed && (
         <div className="update-notice" role="status">

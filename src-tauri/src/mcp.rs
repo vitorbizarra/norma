@@ -4,11 +4,14 @@
 //! ABNT, a permissão de cada documento e as mudanças ainda não salvas estão lá.
 
 use std::collections::HashMap;
-use std::io;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use base64::Engine;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -147,6 +150,9 @@ mod channel {
 struct Call {
     tool: String,
     args: Value,
+    /// O assistente, como em "chatgpt"; vazio se a configuração não disser.
+    #[serde(default)]
+    client: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -199,7 +205,7 @@ async fn ask(app: &AppHandle, pending: &Pending, call: Call) -> Reply {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let (tx, rx) = oneshot::channel();
-    let request = json!({ "id": id, "tool": call.tool, "args": call.args });
+    let request = json!({ "id": id, "tool": call.tool, "args": call.args, "client": call.client });
     pending.lock().unwrap().insert(id, (request.clone(), tx));
     let sent = app.emit_to("main", "mcp-request", request);
     let reply = match sent {
@@ -310,17 +316,161 @@ pub fn mcp_command(app: AppHandle) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// A extensão que o Claude instala: só aponta para o Norma que já está no computador.
+fn claude_extension(command: &str) -> Result<Vec<u8>, String> {
+    let tools: Vec<Value> = serde_json::from_str::<Vec<Value>>(TOOLS)
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|t| json!({ "name": t["name"], "description": t["description"] }))
+        .collect();
+    let manifest = json!({
+        "manifest_version": "0.3",
+        "name": "norma",
+        "display_name": "Norma",
+        "version": env!("CARGO_PKG_VERSION"),
+        "description": "Lê e confere os trabalhos que você liberar no Norma. Não altera nada.",
+        "author": { "name": "Norma" },
+        "license": "GPL-3.0",
+        "icon": "icon.png",
+        "server": {
+            "type": "binary",
+            "entry_point": command,
+            "mcp_config": { "command": command, "args": ["mcp-claude"], "env": {} },
+        },
+        "tools": tools,
+    });
+    let icon = include_bytes!("../icons/icon.png");
+    let manifest = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
+    let stored =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, bytes) in [("manifest.json", &manifest[..]), ("icon.png", &icon[..])] {
+        zip.start_file(name, stored).map_err(|e| e.to_string())?;
+        zip.write_all(bytes).map_err(|e| e.to_string())?;
+    }
+    Ok(zip.finish().map_err(|e| e.to_string())?.into_inner())
+}
+
+/// Abre a extensão no Claude, que pede a confirmação da pessoa. Devolve `false` sem o Claude instalado.
+fn open_in_claude(file: &Path) -> bool {
+    #[cfg(target_os = "macos")]
+    return Command::new("open")
+        .args(["-a", "Claude"])
+        .arg(file)
+        .status()
+        .is_ok_and(|s| s.success());
+    #[cfg(windows)]
+    let programs = {
+        let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default());
+        [
+            local.join("Microsoft/WindowsApps/claude-desktop.exe"),
+            local.join("AnthropicClaude/claude.exe"),
+        ]
+    };
+    #[cfg(target_os = "linux")]
+    let programs = [PathBuf::from("claude-desktop")];
+    #[cfg(not(target_os = "macos"))]
+    programs
+        .iter()
+        .any(|program| Command::new(program).arg(file).spawn().is_ok())
+}
+
+/// Link que abre a instalação de um servidor MCP no próprio programa.
+fn install_link(client: &str, command: &str) -> Option<String> {
+    let encode = |text: &str| -> String {
+        text.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                    char::from(b).to_string()
+                }
+                _ => format!("%{b:02X}"),
+            })
+            .collect()
+    };
+    let args = [format!("mcp-{client}")];
+    let config = json!({ "command": command, "args": args }).to_string();
+    let config = encode(&base64::engine::general_purpose::STANDARD.encode(config));
+    match client {
+        "vscode" => {
+            let config = json!({ "name": "norma", "command": command, "args": args });
+            Some(format!(
+                "vscode:mcp/install?{}",
+                encode(&config.to_string())
+            ))
+        }
+        "lmstudio" => Some(format!("lmstudio://add_mcp?name=norma&config={config}")),
+        "cursor" => Some(format!(
+            "cursor://anysphere.cursor-deeplink/mcp/install?name=norma&config={config}"
+        )),
+        _ => None,
+    }
+}
+
+/// Abre o link no programa dele. Devolve `false` se nenhum programa o atende.
+#[cfg(windows)]
+fn open_link(link: &str) -> bool {
+    use std::os::windows::process::CommandExt;
+    const NO_WINDOW: u32 = 0x0800_0000;
+    let scheme = link.split(':').next().unwrap_or_default();
+    // Sem o programa, o Windows abriria uma janela perguntando qual usar.
+    let installed = Command::new("reg")
+        .args(["query", &format!(r"HKCR\{scheme}"), "/v", "URL Protocol"])
+        .creation_flags(NO_WINDOW)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    installed
+        && Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", link])
+            .spawn()
+            .is_ok()
+}
+
+#[cfg(not(windows))]
+fn open_link(link: &str) -> bool {
+    let program = if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    Command::new(program)
+        .arg(link)
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// Conecta sem arquivo de configuração: abre a instalação no assistente, que pede a confirmação
+/// da pessoa. Devolve `false` se ele não estiver instalado.
+#[tauri::command]
+pub async fn mcp_connect(app: AppHandle, client: String) -> Result<bool, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let command = mcp_command(app)?;
+    if client != "claude" {
+        let link = install_link(&client, &command).ok_or("Assistente desconhecido.")?;
+        return Ok(open_link(&link));
+    }
+    let bytes = claude_extension(&command)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = dir.join("Norma.mcpb");
+    std::fs::write(&file, bytes).map_err(|e| e.to_string())?;
+    Ok(open_in_claude(&file))
+}
+
 // ------------------------------------------------- Na ponte
+
+/// Pedido que a ponte faz ao iniciar, para a tela mostrar que o assistente conectou.
+const HELLO: &str = "hello";
 
 struct Bridge {
     app: String,
+    client: String,
     tools: Vec<Tool>,
 }
 
 impl Bridge {
-    fn new(app: &str) -> Self {
+    fn new(app: &str, client: &str) -> Self {
         Self {
             app: app.into(),
+            client: client.into(),
             tools: serde_json::from_str(TOOLS).expect("definição das tools"),
         }
     }
@@ -367,6 +517,7 @@ impl ServerHandler for Bridge {
         let call = Call {
             tool: request.name.into_owned(),
             args: Value::Object(request.arguments.unwrap_or_default()),
+            client: self.client.clone(),
         };
         let reply = match timeout(BRIDGE_TIMEOUT, self.call(call)).await {
             Ok(Ok(reply)) => reply,
@@ -391,13 +542,25 @@ impl ServerHandler for Bridge {
 }
 
 /// Atende o assistente pela entrada e saída padrão até ele fechar.
-pub fn bridge(app: &str) {
+pub fn bridge(app: &str, client: &str) {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .expect("ambiente assíncrono");
     let result = runtime.block_on(async {
-        let service = Bridge::new(app).serve(rmcp::transport::stdio()).await;
+        let hello = Bridge::new(app, client);
+        tokio::spawn(async move {
+            // Com o Norma fechado ou o acesso desligado, não há a quem avisar.
+            let call = Call {
+                tool: HELLO.into(),
+                args: json!({}),
+                client: hello.client.clone(),
+            };
+            let _ = timeout(BRIDGE_TIMEOUT, hello.call(call)).await;
+        });
+        let service = Bridge::new(app, client)
+            .serve(rmcp::transport::stdio())
+            .await;
         match service {
             Ok(service) => service
                 .waiting()
@@ -421,7 +584,7 @@ mod tests {
     /// O assistente vê todas como de leitura, com parâmetros que não aceitam sobras.
     #[test]
     fn tools_are_read_only_and_described() {
-        let bridge = Bridge::new("teste");
+        let bridge = Bridge::new("teste", "");
         assert!(!bridge.tools.is_empty());
         for tool in &bridge.tools {
             assert!(tool.description.is_some(), "{}", tool.name);
@@ -440,10 +603,11 @@ mod tests {
             .unwrap();
         runtime.block_on(async {
             let app = format!("norma-teste-{}", std::process::id());
-            let bridge = Bridge::new(&app);
+            let bridge = Bridge::new(&app, "");
             let call = || Call {
                 tool: "eco".into(),
                 args: json!({ "texto": "ação\n😀" }),
+                client: String::new(),
             };
             assert!(bridge.call(call()).await.is_err(), "sem ninguém atendendo");
 
@@ -464,6 +628,60 @@ mod tests {
             };
             assert_eq!(text, "ação\n😀");
         });
+    }
+
+    #[test]
+    fn claude_extension_points_to_the_installed_app() {
+        let command = r"C:\Usuários\Zé\norma.exe";
+        let bytes = claude_extension(command).unwrap();
+        if let Ok(dir) = std::env::var("NORMA_PREVIEW_DIR") {
+            std::fs::write(Path::new(&dir).join("Norma.mcpb"), &bytes).unwrap();
+        }
+        let mut zip = zip::ZipArchive::new(io::Cursor::new(bytes)).unwrap();
+        assert!(zip.by_name("icon.png").is_ok());
+        let manifest: Value =
+            serde_json::from_reader(zip.by_name("manifest.json").unwrap()).unwrap();
+        let config = &manifest["server"]["mcp_config"];
+        assert_eq!(config["command"], command);
+        assert_eq!(config["args"], json!(["mcp-claude"]));
+        assert!(manifest["tools"].as_array().is_some_and(|t| !t.is_empty()));
+    }
+
+    #[test]
+    fn install_links_carry_the_command() {
+        let command = r"C:\Usuários\Zé & cia\norma.exe";
+        let decode = |text: &str| -> Vec<u8> {
+            let mut out = Vec::new();
+            let mut rest = text.bytes();
+            while let Some(b) = rest.next() {
+                if b != b'%' {
+                    out.push(b);
+                    continue;
+                }
+                let hex = [rest.next().unwrap(), rest.next().unwrap()];
+                out.push(u8::from_str_radix(std::str::from_utf8(&hex).unwrap(), 16).unwrap());
+            }
+            out
+        };
+        for client in ["vscode", "lmstudio", "cursor"] {
+            let link = install_link(client, command).unwrap();
+            assert!(
+                link.is_ascii() && !link.contains([' ', '"', '\\']),
+                "{link}"
+            );
+            let data = decode(link.rsplit(['=', '?']).next().unwrap());
+            let json = if client == "vscode" {
+                data
+            } else {
+                base64::engine::general_purpose::STANDARD
+                    .decode(data)
+                    .unwrap()
+            };
+            let config: Value = serde_json::from_slice(&json).unwrap();
+            assert_eq!(config["command"], command);
+            assert_eq!(config["args"], json!([format!("mcp-{client}")]));
+        }
+        assert!(install_link("outro", command).is_none());
     }
 
     #[test]

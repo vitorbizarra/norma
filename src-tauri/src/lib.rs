@@ -146,8 +146,8 @@ fn context() -> tauri::Context {
 }
 
 /// Servidor MCP pela entrada e saída padrão, sem janela.
-pub fn mcp_bridge() {
-    mcp::bridge(&context().config().identifier)
+pub fn mcp_bridge(client: &str) {
+    mcp::bridge(&context().config().identifier, client)
 }
 
 pub fn run() {
@@ -177,6 +177,7 @@ pub fn run() {
             mcp::mcp_reply,
             mcp::mcp_render,
             mcp::mcp_command,
+            mcp::mcp_connect,
             updater::updates_available,
             updater::check_update,
             updater::download_update,
