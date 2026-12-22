@@ -148,7 +148,7 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
     const t = clean(el.textContent);
     if (el.tagName === "P" && (/\.{4,}\s*\d+$/.test(t) || /\t\d+$/.test(el.textContent ?? ""))) el.remove();
   }
-  for (const name of [["sumario"], ["lista de figuras", "lista de ilustracoes", "lista de tabelas", "lista de quadros", "lista de graficos"]]) {
+  for (const name of [["sumario"], ["lista de figuras", "lista de ilustracoes", "lista de tabelas", "lista de quadros", "lista de graficos", "lista de siglas", "lista de abreviaturas", "lista de abreviaturas e siglas"]]) {
     let title: Element | null;
     while ((title = findTitle(root, name))) {
       takeUntilHeading(title);
