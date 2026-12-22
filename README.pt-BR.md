@@ -1,0 +1,133 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Norma: páginas de um trabalho acadêmico formatadas pelo app">
+</p>
+
+<p align="center"><a href="README.md">English</a> · <b>Português</b></p>
+
+O Norma é um editor de texto para trabalhos acadêmicos, feito para o computador. A página já segue a ABNT, então você só escreve.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-dark.png">
+  <img src="docs/assets/editor-light.png" alt="Editor do Norma com seção numerada, citação, nota de rodapé e figura com legenda">
+</picture>
+
+## O problema
+
+TCC, dissertação e tese quase sempre precisam seguir a ABNT. As regras tratam de margens, espaçamento, numeração de seções e páginas, citações, legendas e referências, e estão espalhadas por várias normas.
+
+O Word não conhece essas regras. Cada estudante configura uma por uma, copia o arquivo antigo de alguém ou descobre perto da entrega que a numeração começa na página errada. O tempo que deveria ir para o texto vai para a formatação.
+
+## O que o Norma resolve
+
+As regras são o ponto de partida, não uma configuração. Você escolhe o tipo de trabalho, preenche um formulário e escreve.
+
+| Na mão | No Norma |
+|---|---|
+| Configurar margens, espaçamentos e recuos | Fixos, conforme a NBR 14724 |
+| Montar capa e folha de rosto | Saem de um formulário com os seus dados |
+| Numerar seções e atualizar o sumário | Automático, com as páginas |
+| Esconder o número das páginas até a introdução | Automático |
+| Formatar cada referência | Você preenche os campos, e ela sai na NBR 6023 e em ordem alfabética |
+| Manter citações e referências iguais | Mude a referência, e todas as citações acompanham |
+| Numerar figuras, tabelas e notas | Automático, com listas de figuras e de tabelas |
+
+Este é o PDF que o Norma gera:
+
+![Capa, sumário, primeira página do texto e referências de um trabalho de exemplo](docs/assets/pages.png)
+
+## Funcionalidades
+
+**Escrita**
+- Modelos de TCC, monografia de especialização, dissertação, tese, trabalho de disciplina e artigo científico (NBR 6022).
+- Cinco níveis de seção (NBR 6024), citação longa, notas de rodapé, listas, apêndices e anexos.
+- Figura, gráfico, fotografia, mapa, esquema, fluxograma, tabela e quadro, cada tipo com numeração, título e fonte.
+- As opções que a ABNT tolera: Times New Roman ou Arial, texto em 12 ou 11 pt e citações no estilo de 2023 ou de 2002.
+
+**Citações e referências**
+- Formulários para livro, capítulo, artigo de periódico, trabalho acadêmico e página da internet, e texto livre para o resto.
+- Citações ligadas à lista de referências. Obras do mesmo autor no mesmo ano viram 2020a e 2020b.
+
+**Arquivos**
+- Prévia das páginas e PDF feitos pelo mesmo motor, então são iguais.
+- Exportação em DOCX com os títulos, o sumário, as legendas e as notas do próprio Word.
+- Importação de DOCX, para continuar um trabalho já começado.
+- Salvamento automático, com os documentos guardados só no seu computador.
+
+A interface é em português, com tema claro e escuro.
+
+<table>
+  <tr>
+    <td><img src="docs/assets/data.png" alt="Formulário com instituição, autor, título e orientador"></td>
+    <td><img src="docs/assets/references.png" alt="Lista de referências formatada pela NBR 6023"></td>
+  </tr>
+  <tr>
+    <td align="center">O formulário que monta a capa e a folha de rosto</td>
+    <td align="center">Referências formatadas e em ordem</td>
+  </tr>
+</table>
+
+## Bom saber
+
+- O Norma segue as regras gerais da ABNT. Sua universidade pode ter um manual próprio, então confira antes de entregar.
+- Ao abrir um DOCX exportado, deixe o Word atualizar os campos. É isso que preenche o sumário, as listas e os números das legendas.
+- O Word quebra as linhas do jeito dele, então o DOCX pode variar uma página ou outra em relação ao PDF.
+- A importação de DOCX deixa de fora a capa e as demais páginas antes da introdução. O resumo é mantido, e as referências entram como texto livre.
+- Até agora, o Norma só foi testado no Windows 10.
+
+## Como rodar
+
+Ainda não há instalador para baixar, então é preciso compilar. Você precisa de [Node.js](https://nodejs.org), [Rust](https://rustup.rs) e dos [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
+
+```sh
+git clone https://github.com/vitorbizarra/norma.git
+cd norma
+npm install
+npm run tauri dev
+```
+
+Para gerar o instalador, use `npm run tauri build`. A primeira compilação demora, porque inclui o motor de diagramação.
+
+### Atalhos
+
+| Teclas | Ação |
+|---|---|
+| `Ctrl+Shift+C` | Inserir citação |
+| `Ctrl+Alt+F` | Inserir nota de rodapé |
+| `Ctrl+Enter` | Quebra de página |
+| `Ctrl+O` | Abrir um `.docx` |
+| `Ctrl+\` | Mostrar ou esconder o menu lateral |
+| `Ctrl` com `+`, `-` ou `0` | Zoom |
+
+## Como funciona
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow-pt-BR-dark.svg">
+  <img src="docs/assets/flow-pt-BR-light.svg" alt="O editor e os arquivos .docx importados formam um documento, que vira PDF pelo Typst ou .docx com estilos do Word">
+</picture>
+
+O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap.dev) e Rust. O documento guarda só o conteúdo; o layout é aplicado quando ele vira página. O [Typst](https://typst.app) roda dentro do app, então não é preciso instalar mais nada.
+
+| Caminho | O que faz |
+|---|---|
+| `src/editor/` | O editor e seus blocos: citações, notas, figuras, tabelas |
+| `src/abnt/` | Modelos, referências e citações |
+| `src/export/model.ts` | Converte o documento no modelo usado pelo PDF e pelo DOCX |
+| `src/export/docx.ts` | Escreve o DOCX |
+| `src/import/docx.ts` | Lê um DOCX existente |
+| `src-tauri/src/abnt.typ` | O layout ABNT, em Typst. Ele lê o texto como dado, nunca como marcação |
+| `src-tauri/src/typeset.rs` | Executa o Typst e devolve o PDF e as páginas da prévia |
+
+Cada documento é um arquivo JSON na pasta de dados do app.
+
+### Desenvolvimento
+
+`npm run dev` abre só a interface, no navegador. Ali os documentos ficam no localStorage, e a prévia e o PDF não funcionam.
+
+Os testes de diagramação compilam documentos de exemplo. Defina `NORMA_PREVIEW_DIR` com uma pasta que já exista para salvar cada página em PNG:
+
+```sh
+cd src-tauri
+NORMA_PREVIEW_DIR=/alguma/pasta cargo test --lib
+```
+
+`python docs/assets/build.py` gera de novo o banner, a faixa de páginas e o diagrama deste README.
