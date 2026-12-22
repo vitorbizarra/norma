@@ -48,6 +48,9 @@ Este é o PDF que o Norma gera:
 
 **Citações e referências**
 - Formulários para livro, capítulo, artigo de periódico, trabalho acadêmico e página da internet, e texto livre para o resto.
+- Importação de BibTeX e RIS, por arquivo ou texto colado. Você confere a lista antes, e as repetidas são apontadas.
+- Preenchimento por DOI ou ISBN, para você revisar antes de salvar.
+- Referência cruzada a seções, figuras e tabelas. O número acompanha o item, com link no PDF e campo no Word.
 - Citações ligadas à lista de referências. Obras do mesmo autor no mesmo ano viram 2020a e 2020b.
 
 **Arquivos**
@@ -79,6 +82,7 @@ A interface é em português, com tema claro e escuro.
 - A importação de DOCX deixa de fora a capa e as demais páginas antes da introdução. O resumo é mantido, e as referências entram como texto livre.
 - Até agora, o Norma só foi testado no Windows 10.
 - Ao abrir, o Norma pergunta ao GitHub se há versão nova. Nenhum documento é enviado, e dá para desligar a verificação no botão da versão, no pé do menu lateral.
+- A busca por DOI ou ISBN só acontece quando você clica em Buscar. Só o código é enviado: o DOI, ao doi.org, à Crossref ou à DataCite; o ISBN, à BrasilAPI e, se ela não achar, à Open Library.
 - A versão 0.1.0 não tem atualizador: instale a próxima à mão, e as seguintes chegam pelo app.
 
 ## Como rodar
@@ -121,6 +125,9 @@ O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tipta
 |---|---|
 | `src/editor/` | O editor e seus blocos: citações, notas, figuras, tabelas |
 | `src/abnt/` | Modelos, referências e citações |
+| `src/import/bibtex.ts`, `src/import/ris.ts` | Leem arquivos de referências |
+| `src-tauri/src/lookup.rs` | Consulta os serviços de DOI e ISBN |
+| `src/abnt/numbering.ts` | Numera seções, figuras e tabelas |
 | `src/export/model.ts` | Converte o documento no modelo usado pelo PDF e pelo DOCX |
 | `src/export/docx.ts` | Escreve o DOCX |
 | `src/backup.ts` | Escreve e confere o backup `.norma` |

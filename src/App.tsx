@@ -3,10 +3,12 @@ import type { Editor as TEditor } from "@tiptap/react";
 import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
+import { anchorLabels, numberItems } from "./abnt/numbering";
 import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
+import { CrossrefDialog } from "./components/CrossrefDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
 import { NewerFileDialog } from "./components/NewerFileDialog";
@@ -15,7 +17,7 @@ import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
 import { docStore } from "./docStore";
 import { Editor } from "./editor/Editor";
-import { citationEvents } from "./editor/extensions";
+import { citationEvents, crossrefEvents } from "./editor/extensions";
 import { footnoteEvents } from "./editor/nodes";
 import { toExportModel } from "./export/model";
 import { DataPanel } from "./panels/DataPanel";
@@ -44,6 +46,7 @@ function citedRefs(node: JSONContent, out = new Set<string>()): Set<string> {
 }
 
 type CitationState = { pos: number | null; initial?: CitationValue } | null;
+type CrossrefState = { pos: number | null; target?: string } | null;
 type NoteState = { pos: number | null; text: string } | null;
 
 export default function App() {
@@ -55,6 +58,7 @@ export default function App() {
   const [theme, setTheme] = useTheme();
   const [picking, setPicking] = useState(false);
   const [citation, setCitation] = useState<CitationState>(null);
+  const [crossref, setCrossref] = useState<CrossrefState>(null);
   const [note, setNote] = useState<NoteState>(null);
   const [find, setFind] = useState<FindRequest | null>(null);
   const [importing, setImporting] = useState(false);
@@ -78,9 +82,13 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // O texto muda a cada tecla, mas os números raramente: a chave evita redesenhar as referências cruzadas à toa.
+  const labelsKey = useMemo(() => JSON.stringify(doc ? anchorLabels(numberItems(doc.body)) : {}), [doc?.body]);
+  const labels = useMemo<Record<string, string>>(() => JSON.parse(labelsKey), [labelsKey]);
+  const references = useMemo(() => disambiguate(doc?.references ?? []), [doc?.references]);
   useEffect(() => {
-    docStore.set({ references: disambiguate(doc?.references ?? []), settings: doc?.settings ?? null });
-  }, [doc?.references, doc?.settings]);
+    docStore.set({ references, settings: doc?.settings ?? null, labels });
+  }, [references, doc?.settings, labels]);
 
   /** Salva o que falta e espera o salvamento em curso; devolve se tudo foi gravado. */
   const flush = useCallback(() => {
@@ -234,6 +242,29 @@ export default function App() {
     setNote(null);
   };
 
+  // Referências cruzadas: inserir na seleção ou editar uma existente (duplo clique).
+  const openCrossref = useCallback(() => {
+    setView("write");
+    setCrossref({ pos: null });
+  }, []);
+  useEffect(() => {
+    crossrefEvents.onEdit = (pos) => {
+      const node = editor?.state.doc.nodeAt(pos);
+      if (node?.type.name === "crossref") setCrossref({ pos, target: node.attrs.target });
+    };
+  }, [editor]);
+  const submitCrossref = (target: number) => {
+    if (!editor || !crossref) return;
+    const chain = editor.chain().focus();
+    if (crossref.pos !== null) chain.setNodeSelection(crossref.pos);
+    chain.insertCrossref(target).run();
+    setCrossref(null);
+  };
+  const removeCrossref = () => {
+    if (editor && crossref?.pos != null) editor.chain().focus().setNodeSelection(crossref.pos).deleteSelection().run();
+    setCrossref(null);
+  };
+
   const openFind = useCallback((replace: boolean) => {
     setView("write");
     setFind((f) => ({ replace, seq: (f?.seq ?? 0) + 1 }));
@@ -268,7 +299,7 @@ export default function App() {
     }
   };
 
-  const dialogOpen = picking || !!citation || !!note || updatesOpen || newerFile !== null;
+  const dialogOpen = picking || !!citation || !!crossref || !!note || updatesOpen || newerFile !== null;
   const zoomView = doc && (view === "write" || view === "preview") ? view : null;
   const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
 
@@ -278,7 +309,8 @@ export default function App() {
       // Com um diálogo aberto, só o Esc vale.
       if (picking && e.key === "Escape") return setPicking(false);
       if (exportOpen && e.key === "Escape") return setExportOpen(false);
-      if (dialogOpen) return;
+      // As abas também abrem diálogos próprios, como o de importar referências.
+      if (dialogOpen || document.querySelector('[aria-modal="true"]')) return;
       if (mod && e.key === "\\") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -434,6 +466,7 @@ export default function App() {
             onEditor={setEditor}
             onInsertCitation={openCitation}
             onInsertFootnote={openNote}
+            onInsertCrossref={openCrossref}
             onError={(text) => setToast({ text, error: true })}
             find={find}
             onFind={() => openFind(false)}
@@ -454,7 +487,7 @@ export default function App() {
         ) : view === "write" ? null : view === "data" ? (
           <DataPanel key={doc.id} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
         ) : view === "refs" ? (
-          <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} />
+          <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} onNotice={(text) => setToast({ text })} />
         ) : (
           model && <PreviewPanel model={model} zoom={zoom.preview} />
         )}
@@ -473,6 +506,16 @@ export default function App() {
               <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx) ou do Norma (.norma)"}
             </button>
         </Dialog>
+      )}
+
+      {crossref && editor && (
+        <CrossrefDialog
+          editor={editor}
+          target={crossref.target}
+          onSubmit={submitCrossref}
+          onRemove={crossref.pos !== null ? removeCrossref : undefined}
+          onClose={() => setCrossref(null)}
+        />
       )}
 
       {note && (

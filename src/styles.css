@@ -677,6 +677,16 @@ button {
   content: counter(h1) "." counter(h2) "." counter(h3) "." counter(h4) "." counter(h5) "\2002";
 }
 
+/* Como em src/abnt/numbering.ts: título vazio não conta, e depois do primeiro apêndice ou anexo não há número. */
+.ProseMirror :is(h1:not([data-post]), h2, h3, h4, h5):has(> br.ProseMirror-trailingBreak:only-child) {
+  counter-increment: none;
+  counter-reset: none;
+}
+.ProseMirror :is(h1:not([data-post]), h2, h3, h4, h5):has(> br.ProseMirror-trailingBreak:only-child)::before,
+.ProseMirror h1[data-post] ~ :is(h1:not([data-post]), h2, h3, h4, h5)::before {
+  content: none;
+}
+
 .ProseMirror blockquote {
   margin: 1.725em 0 1.725em 4cm;
   padding: 0;
@@ -1095,6 +1105,91 @@ input[type="checkbox"] {
 
 .nested {
   margin: 4px 0 10px 24px;
+}
+
+.head-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Busca por DOI ou ISBN, no topo da referência nova. */
+.lookup {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lookup-row {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.lookup-row .btn {
+  flex-shrink: 0;
+}
+.lookup-result {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+/* Referência cruzada: filtro por tipo de item. */
+.crossref-groups {
+  margin: 10px 0;
+}
+.crossref-none {
+  padding: 8px;
+}
+
+/* O título recebe o foco só para o leitor de tela anunciar a etapa. */
+.modal-head h2:focus {
+  outline: none;
+}
+
+/* Conferência das referências importadas. */
+.import-paste {
+  margin-top: 14px;
+}
+.import-paste textarea {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+}
+.import-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.import-list {
+  max-height: 46vh;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.import-list li + li {
+  border-top: 1px solid var(--line);
+}
+.import-list label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 2px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.import-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.import-note strong {
+  color: var(--danger);
+  font-weight: 500;
 }
 
 /* Ficha catalográfica anexada; o papel é branco também no tema escuro. */

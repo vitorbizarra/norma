@@ -275,6 +275,50 @@ mod tests {
         }
     }
 
+    /// Cada referência cruzada leva à página do item citado, também com o alvo mais adiante.
+    #[test]
+    fn cross_references_link_to_their_targets() {
+        use typst::introspection::Introspector;
+        use typst::layout::{Frame, FrameItem};
+        use typst::model::Destination;
+
+        fn links(frame: &Frame, out: &mut Vec<Destination>) {
+            for (_, item) in frame.items() {
+                match item {
+                    FrameItem::Group(group) => links(&group.frame, out),
+                    FrameItem::Link(to, _) => out.push(to.clone()),
+                    _ => {}
+                }
+            }
+        }
+
+        for name in ["sample", "article"] {
+            let json = fixture(name);
+            let pages = page_texts(&json);
+            let find = |text: &str| pages.iter().rposition(|p| p.contains(text)).unwrap();
+            let doc = compile_for_test(json.to_string()).unwrap();
+
+            let mut found = Vec::new();
+            links(&doc.pages()[find("Como se vê na")].frame, &mut found);
+            let to: Vec<usize> = found
+                .iter()
+                .filter_map(|d| match d {
+                    Destination::Location(at) => {
+                        Some(doc.introspector().page(*at).unwrap().get() - 1)
+                    }
+                    _ => None,
+                })
+                .collect();
+            let targets = [
+                "Gradiente de exemplo",
+                "Resultados por grupo",
+                "Texto dos objetivos",
+                "Perguntas aplicadas",
+            ];
+            assert_eq!(to, targets.map(find), "{name}");
+        }
+    }
+
     /// Entrelinha 1,5 em 12 pt: 20,7 pt de uma linha à outra. Nos 24,7 cm úteis cabem 34
     /// (a última não precisa do espaço abaixo); com entrelinha menor caberiam mais.
     #[test]

@@ -2735,9 +2735,11 @@ dependencies = [
 
 [[package]]
 name = "norma"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",
