@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { Minus, PanelLeftOpen, Plus, X } from "lucide-react";
+import { BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
 import { disambiguate } from "./abnt/references";
@@ -23,11 +23,11 @@ import type { DocSummary, NormaDoc, TemplateId } from "./types";
 
 type View = "write" | "data" | "refs" | "preview";
 
-const VIEWS: [View, string][] = [
-  ["write", "Escrever"],
-  ["data", "Dados do trabalho"],
-  ["refs", "Referências"],
-  ["preview", "Visualizar"],
+const VIEWS: [View, string, LucideIcon][] = [
+  ["write", "Escrever", PenLine],
+  ["data", "Dados do trabalho", ClipboardList],
+  ["refs", "Referências", BookMarked],
+  ["preview", "Visualizar", Eye],
 ];
 
 /** Ids das referências citadas no texto. */
@@ -314,9 +314,9 @@ export default function App() {
                 {doc.meta.title.trim() || "Sem título"}
               </span>
               <nav className="tabs" role="tablist">
-                {VIEWS.map(([v, label]) => (
+                {VIEWS.map(([v, label, Icon]) => (
                   <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "is-active" : ""} onClick={() => setView(v)}>
-                    {label}
+                    <Icon size={15} strokeWidth={1.6} /> {label}
                   </button>
                 ))}
               </nav>
@@ -336,19 +336,25 @@ export default function App() {
               )}
               <div className="menu-wrap">
                 <button type="button" className="btn" onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen}>
-                  Exportar
+                  <Download size={15} strokeWidth={1.6} /> Exportar
                 </button>
                 {exportOpen && (
                   <>
                     <div className="menu-catch" onClick={() => setExportOpen(false)} />
                     <div className="menu" role="menu">
                       <button type="button" role="menuitem" onClick={() => runExport("pdf")}>
-                        <strong>PDF</strong>
-                        <span>Igual à prévia</span>
+                        <FileText size={16} strokeWidth={1.6} />
+                        <span className="menu-text">
+                          <strong>PDF</strong>
+                          <span>Igual à prévia</span>
+                        </span>
                       </button>
                       <button type="button" role="menuitem" onClick={() => runExport("docx")}>
-                        <strong>Word (.docx)</strong>
-                        <span>Para continuar no Word</span>
+                        <FileType size={16} strokeWidth={1.6} />
+                        <span className="menu-text">
+                          <strong>Word (.docx)</strong>
+                          <span>Para continuar no Word</span>
+                        </span>
                       </button>
                     </div>
                   </>
@@ -381,7 +387,7 @@ export default function App() {
               <p>Escolha o tipo de trabalho. A formatação segue a ABNT.</p>
               <TemplatePicker onPick={create} />
               <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
-                {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
+                <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
               </button>
             </div>
           </div>
@@ -404,7 +410,7 @@ export default function App() {
             </div>
             <TemplatePicker onPick={create} />
             <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
-              {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
+              <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
             </button>
         </Dialog>
       )}

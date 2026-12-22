@@ -135,9 +135,11 @@ button {
 }
 
 .side-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 5px 10px;
+  padding: 6px 10px;
   border: 0;
   border-radius: var(--radius);
   background: none;
@@ -180,7 +182,8 @@ button {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   padding: 6px 10px;
   border: 0;
   background: none;
@@ -200,14 +203,19 @@ button {
 
 .doc-delete {
   position: absolute;
-  right: 6px;
-  top: 7px;
-  padding: 0 4px;
+  right: 8px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: 0;
-  background: var(--sidebar);
+  border-radius: var(--radius);
+  background: none;
   color: var(--faint);
-  font-size: 12px;
   opacity: 0;
+  transform: translateY(-50%);
 }
 
 .doc-item:hover .doc-delete,
@@ -405,9 +413,10 @@ button {
 
 .menu button {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   width: 100%;
-  padding: 6px 12px;
+  padding: 7px 12px;
   border: 0;
   background: none;
   text-align: left;
@@ -421,7 +430,7 @@ button {
   font-weight: 400;
 }
 
-.menu span {
+.menu-text > span {
   font-size: 12px;
   color: var(--faint);
 }
@@ -1222,7 +1231,8 @@ input[type="checkbox"] {
 
 .template-row {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   width: 100%;
   padding: 10px 8px;
   border: 0;
@@ -1426,6 +1436,38 @@ input[type="checkbox"] {
   opacity: 1;
 }
 
+/* ------------------------------------------------------------- Ícones */
+
+.side-link svg,
+.doc-icon,
+.template-row svg,
+.menu button svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.doc-icon,
+.template-row svg,
+.menu button svg {
+  margin-top: 2px;
+}
+.doc-text,
+.template-text,
+.menu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.import-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Seletor de tema: claro, escuro ou o do sistema. */
 .theme-switcher {
   display: grid;
@@ -1452,3 +1494,15 @@ input[type="checkbox"] {
   color: var(--text);
 }
 
+@media (max-width: 960px) {
+  .tabs button svg,
+  .topbar .btn svg {
+    display: none;
+  }
+}
+
+/* O título encurta para dar lugar à lixeira. */
+.doc-item:hover .doc-open,
+.doc-item:has(.doc-delete:focus-visible) .doc-open {
+  padding-right: 40px;
+}

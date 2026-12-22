@@ -1,4 +1,4 @@
-import { PanelLeftClose } from "lucide-react";
+import { FileText, FolderOpen, PanelLeftClose, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { templateById } from "../abnt/templates";
 import type { ThemeChoice } from "../theme";
@@ -40,10 +40,10 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
 
       <div className="sidebar-actions">
         <button type="button" className="side-link" onClick={onNew}>
-          Novo documento
+          <Plus size={16} strokeWidth={1.6} /> Novo documento
         </button>
         <button type="button" className="side-link" onClick={onImport} title="Ctrl+O">
-          Abrir .docx…
+          <FolderOpen size={16} strokeWidth={1.6} /> Abrir .docx…
         </button>
       </div>
 
@@ -66,18 +66,22 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
             ) : (
               <>
                 <button type="button" className="doc-open" onClick={() => onOpen(d.id)}>
-                  <span className="doc-title">{d.title.trim() || "Sem título"}</span>
-                  <span className="doc-sub">
-                    {templateById(d.template).name}, {when(d.updatedAt)}
+                  <FileText className="doc-icon" size={16} strokeWidth={1.6} />
+                  <span className="doc-text">
+                    <span className="doc-title">{d.title.trim() || "Sem título"}</span>
+                    <span className="doc-sub">
+                      {templateById(d.template).name}, {when(d.updatedAt)}
+                    </span>
                   </span>
                 </button>
                 <button
                   type="button"
                   className="doc-delete"
+                  title="Excluir"
                   aria-label={`Excluir ${d.title || "documento"}`}
                   onClick={() => setConfirming(d.id)}
                 >
-                  Excluir
+                  <Trash2 size={15} strokeWidth={1.6} />
                 </button>
               </>
             )}

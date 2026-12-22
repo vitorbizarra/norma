@@ -1,3 +1,4 @@
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { disambiguate, emptyReference, formatReference, REF_TYPES, sortReferences, type Run } from "../abnt/references";
 import type { Person, Reference, RefType } from "../types";
@@ -97,13 +98,13 @@ function PeopleEditor({ label, people, onChange }: { label: string; people: Pers
             value={p.first}
             onChange={(e) => onChange(people.map((x, j) => (j === i ? { ...x, first: e.target.value } : x)))}
           />
-          <button type="button" className="link-btn" onClick={() => onChange(people.filter((_, j) => j !== i))}>
-            Remover
+          <button type="button" className="icon-btn" aria-label={`Remover autor ${i + 1}`} title="Remover" onClick={() => onChange(people.filter((_, j) => j !== i))}>
+            <X size={15} strokeWidth={1.6} />
           </button>
         </div>
       ))}
       <button type="button" className="link-btn" onClick={() => onChange([...people, { last: "", first: "" }])}>
-        Adicionar autor
+        <Plus size={14} strokeWidth={1.6} /> Adicionar autor
       </button>
     </div>
   );
@@ -193,7 +194,7 @@ export function ReferencesPanel({ references, cited, onChange }: Props) {
           </div>
           {!editing && (
             <button type="button" className="btn" onClick={() => setEditing(emptyReference())}>
-              Nova referência
+              <Plus size={15} strokeWidth={1.6} /> Nova referência
             </button>
           )}
         </header>
@@ -232,11 +233,11 @@ export function ReferencesPanel({ references, cited, onChange }: Props) {
                 </div>
               ) : (
                 <div className="ref-actions">
-                  <button type="button" className="link-btn" onClick={() => setEditing(references.find((x) => x.id === r.id) ?? r)}>
-                    Editar
+                  <button type="button" className="icon-btn" aria-label="Editar" title="Editar" onClick={() => setEditing(references.find((x) => x.id === r.id) ?? r)}>
+                    <Pencil size={15} strokeWidth={1.6} />
                   </button>
-                  <button type="button" className="link-btn" onClick={() => setConfirming(r.id)}>
-                    Excluir
+                  <button type="button" className="icon-btn" aria-label="Excluir" title="Excluir" onClick={() => setConfirming(r.id)}>
+                    <Trash2 size={15} strokeWidth={1.6} />
                   </button>
                 </div>
               )}
