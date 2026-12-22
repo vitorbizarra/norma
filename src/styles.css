@@ -1075,8 +1075,12 @@ input[type="checkbox"] {
 }
 
 .segmented.wrap {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
   margin-bottom: 18px;
+  overflow: hidden;
+  background: var(--line-strong);
 }
 
 .segmented button {
@@ -1499,6 +1503,18 @@ input[type="checkbox"] {
   .topbar .btn svg {
     display: none;
   }
+}
+
+/* Tipos de referência: grade de três colunas, com fios entre as opções. */
+.segmented.wrap button {
+  border: 0;
+  background: var(--surface);
+}
+.segmented.wrap button.is-active {
+  background: linear-gradient(var(--active), var(--active)), var(--surface);
+}
+.segmented.wrap button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* O título encurta para dar lugar à lixeira. */
