@@ -51,7 +51,7 @@ This is the PDF Norma produces:
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
-- Page preview and PDF from the same engine, so they match.
+- Page preview and PDF from the same engine, so they match. Zoom out and the pages sit side by side.
 - DOCX export with Word's own heading styles, table of contents, captions and footnotes.
 - DOCX import, so you can continue a work you have already started.
 - Backup to a single `.norma` file, images and references included. It always opens as a copy and leaves your other documents alone.
@@ -106,7 +106,7 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 | `Ctrl+Enter` | Page break |
 | `Ctrl+O` | Open a `.docx` or a `.norma` backup |
 | `Ctrl+\` | Show or hide the sidebar |
-| `Ctrl` with `+`, `-` or `0` | Zoom |
+| `Ctrl` with `+`, `-`, `0` or the mouse wheel | Zoom |
 
 ## How it works
 

@@ -24,6 +24,7 @@ import { UpdateDialog } from "./components/UpdateDialog";
 import { ReferencesPanel } from "./panels/ReferencesPanel";
 import { useTheme } from "./theme";
 import { useUpdates } from "./updates";
+import { useZoom } from "./zoom";
 import type { DocSummary, NormaDoc, TemplateId } from "./types";
 
 type View = "write" | "data" | "refs" | "preview";
@@ -60,7 +61,6 @@ export default function App() {
   /** Versão do Norma que criou o backup recusado por ser mais novo. */
   const [newerFile, setNewerFile] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [zoom, setZoom] = useState(1);
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [editor, setEditor] = useState<TEditor | null>(null);
@@ -268,13 +268,17 @@ export default function App() {
     }
   };
 
+  const dialogOpen = picking || !!citation || !!note || updatesOpen || newerFile !== null;
+  const zoomView = doc && (view === "write" || view === "preview") ? view : null;
+  const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       // Com um diálogo aberto, só o Esc vale.
       if (picking && e.key === "Escape") return setPicking(false);
       if (exportOpen && e.key === "Escape") return setExportOpen(false);
-      if (picking || citation || note || updatesOpen || newerFile !== null) return;
+      if (dialogOpen) return;
       if (mod && e.key === "\\") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -293,17 +297,18 @@ export default function App() {
         fileInput.current?.click();
       } else if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
-        setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)));
+        stepZoom(1);
       } else if (mod && e.key === "-") {
         e.preventDefault();
-        setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)));
+        stepZoom(-1);
       } else if (mod && e.key === "0") {
-        setZoom(1);
+        e.preventDefault();
+        resetZoom();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doc, openCitation, openNote, openFind, picking, exportOpen, citation, note, updatesOpen, newerFile]);
+  }, [doc, openCitation, openNote, openFind, picking, exportOpen, dialogOpen, stepZoom, resetZoom]);
 
   const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
 
@@ -366,15 +371,15 @@ export default function App() {
                 ))}
               </nav>
               <span className="tool-spacer" />
-              {(view === "write" || view === "preview") && (
+              {zoomView && (
                 <div className="zoom" aria-label="Zoom">
-                  <button type="button" className="icon-btn" aria-label="Diminuir zoom" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))}>
+                  <button type="button" className="icon-btn" aria-label="Diminuir zoom" onClick={() => stepZoom(-1)}>
                     <Minus size={14} />
                   </button>
-                  <button type="button" className="zoom-value" onClick={() => setZoom(1)} title="Voltar a 100%">
-                    {Math.round(zoom * 100)}%
+                  <button type="button" className="zoom-value" onClick={resetZoom} title="Voltar a 100%">
+                    {Math.round(zoom[zoomView] * 100)}%
                   </button>
-                  <button type="button" className="icon-btn" aria-label="Aumentar zoom" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)))}>
+                  <button type="button" className="icon-btn" aria-label="Aumentar zoom" onClick={() => stepZoom(1)}>
                     <Plus size={14} />
                   </button>
                 </div>
@@ -423,7 +428,7 @@ export default function App() {
             hidden={view !== "write"}
             content={doc.body}
             settings={doc.settings}
-            zoom={zoom}
+            zoom={zoom.write}
             article={isArticle(doc)}
             onChange={onBodyChange}
             onEditor={setEditor}
@@ -451,7 +456,7 @@ export default function App() {
         ) : view === "refs" ? (
           <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} />
         ) : (
-          model && <PreviewPanel model={model} zoom={zoom} />
+          model && <PreviewPanel model={model} zoom={zoom.preview} />
         )}
       </main>
 

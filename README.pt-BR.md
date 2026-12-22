@@ -51,7 +51,7 @@ Este é o PDF que o Norma gera:
 - Citações ligadas à lista de referências. Obras do mesmo autor no mesmo ano viram 2020a e 2020b.
 
 **Arquivos**
-- Prévia das páginas e PDF feitos pelo mesmo motor, então são iguais.
+- Prévia das páginas e PDF feitos pelo mesmo motor, então são iguais. Ao diminuir o zoom, as páginas ficam lado a lado.
 - Exportação em DOCX com os títulos, o sumário, as legendas e as notas do próprio Word.
 - Importação de DOCX, para continuar um trabalho já começado.
 - Backup em um único arquivo `.norma`, com imagens e referências. Ele sempre abre como cópia, sem mexer nos outros documentos.
@@ -106,7 +106,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 | `Ctrl+Enter` | Quebra de página |
 | `Ctrl+O` | Abrir um `.docx` ou um backup `.norma` |
 | `Ctrl+\` | Mostrar ou esconder o menu lateral |
-| `Ctrl` com `+`, `-` ou `0` | Zoom |
+| `Ctrl` com `+`, `-`, `0` ou a roda do mouse | Zoom |
 
 ## Como funciona
 

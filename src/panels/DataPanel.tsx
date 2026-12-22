@@ -363,11 +363,11 @@ function Abbreviations({ list, onChange }: { list: Abbreviation[]; onChange: (li
             add(i + 1);
           }}
         >
-          <input className="abbr-term" aria-label={`Sigla ${i + 1}`} value={a.term} placeholder="ABNT" onChange={(e) => set(i, { term: e.target.value })} />
+          <input className="abbr-term" aria-label={`Sigla ${i + 1}`} value={a.term} placeholder={i === 0 ? "ABNT" : undefined} onChange={(e) => set(i, { term: e.target.value })} />
           <input
             aria-label={`Significado da sigla ${i + 1}`}
             value={a.meaning}
-            placeholder="Associação Brasileira de Normas Técnicas"
+            placeholder={i === 0 ? "Associação Brasileira de Normas Técnicas" : undefined}
             onChange={(e) => set(i, { meaning: e.target.value })}
           />
           <button type="button" className="icon-btn" title="Remover sigla" aria-label={`Remover ${a.term || `sigla ${i + 1}`}`} onClick={() => remove(i)}>
