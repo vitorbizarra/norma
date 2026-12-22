@@ -20,7 +20,9 @@ fn documents_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// Só aceita ids no formato UUID, para o nome do arquivo não sair da pasta.
 fn document_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
-    let valid = !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    let valid = !id.is_empty()
+        && id.len() <= 64
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
     if !valid {
         return Err("Identificador de documento inválido".into());
     }
@@ -39,16 +41,26 @@ struct DocSummary {
 #[tauri::command]
 fn list_documents(app: AppHandle) -> Result<Vec<DocSummary>, String> {
     let mut out = Vec::new();
-    for entry in fs::read_dir(documents_dir(&app)?).map_err(|e| e.to_string())?.flatten() {
+    for entry in fs::read_dir(documents_dir(&app)?)
+        .map_err(|e| e.to_string())?
+        .flatten()
+    {
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        let Ok(text) = fs::read_to_string(&path) else { continue };
-        let Ok(doc) = serde_json::from_str::<Value>(&text) else { continue };
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(doc) = serde_json::from_str::<Value>(&text) else {
+            continue;
+        };
         out.push(DocSummary {
             id: doc["id"].as_str().unwrap_or_default().to_string(),
-            title: doc["meta"]["title"].as_str().unwrap_or_default().to_string(),
+            title: doc["meta"]["title"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
             template: doc["template"].as_str().unwrap_or_default().to_string(),
             updated_at: doc["updatedAt"].as_f64().unwrap_or_default(),
         });

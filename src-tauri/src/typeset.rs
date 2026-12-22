@@ -45,7 +45,11 @@ pub fn warm_up() {
 }
 
 fn file_id(path: &str) -> FileId {
-    RootedPath::new(VirtualRoot::Project, VirtualPath::new(path).expect("caminho virtual válido")).intern()
+    RootedPath::new(
+        VirtualRoot::Project,
+        VirtualPath::new(path).expect("caminho virtual válido"),
+    )
+    .intern()
 }
 
 struct NormaWorld {
@@ -58,18 +62,30 @@ impl NormaWorld {
     /// As imagens chegam em base64 no campo `images` do modelo; viram arquivos
     /// virtuais, e o JSON segue sem elas.
     fn new(doc_json: String) -> Result<Self, String> {
-        let mut model: Value = serde_json::from_str(&doc_json).map_err(|e| format!("Modelo inválido: {e}"))?;
+        let mut model: Value =
+            serde_json::from_str(&doc_json).map_err(|e| format!("Modelo inválido: {e}"))?;
         let mut files = HashMap::new();
-        if let Some(Value::Object(images)) = model.as_object_mut().and_then(|m| m.remove("images")) {
+        if let Some(Value::Object(images)) = model.as_object_mut().and_then(|m| m.remove("images"))
+        {
             for (name, data) in images {
-                let valid = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
-                let Some(b64) = data.as_str().filter(|_| valid) else { continue };
-                let bytes = STANDARD.decode(b64).map_err(|e| format!("Imagem {name} inválida: {e}"))?;
+                let valid = !name.is_empty()
+                    && name
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+                let Some(b64) = data.as_str().filter(|_| valid) else {
+                    continue;
+                };
+                let bytes = STANDARD
+                    .decode(b64)
+                    .map_err(|e| format!("Imagem {name} inválida: {e}"))?;
                 files.insert(file_id(&format!("/img/{name}")), Bytes::new(bytes));
             }
         }
         files.insert(file_id("/doc.json"), Bytes::from_string(model.to_string()));
-        Ok(Self { main: Source::new(file_id("/main.typ"), TEMPLATE.to_string()), files })
+        Ok(Self {
+            main: Source::new(file_id("/main.typ"), TEMPLATE.to_string()),
+            files,
+        })
     }
 }
 
@@ -139,7 +155,11 @@ pub fn pdf(doc_json: String) -> Result<Vec<u8>, String> {
 pub fn svg_pages(doc_json: String) -> Result<Vec<String>, String> {
     let document = compile(doc_json)?;
     let options = typst_svg::SvgOptions::default();
-    Ok(document.pages().iter().map(|page| typst_svg::svg(page, &options)).collect())
+    Ok(document
+        .pages()
+        .iter()
+        .map(|page| typst_svg::svg(page, &options))
+        .collect())
 }
 
 #[cfg(test)]
@@ -154,11 +174,27 @@ mod tests {
     /// Diagrama os exemplos; com NORMA_PREVIEW_DIR definido, grava cada página em PNG.
     #[test]
     fn fixtures_compile() {
-        for name in ["sample", "template-tcc", "article", "full-tcc", "full-artigo", "edge"] {
+        for name in [
+            "sample",
+            "template-tcc",
+            "article",
+            "full-tcc",
+            "full-artigo",
+            "edge",
+        ] {
             let path = format!("{}/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
             let json = std::fs::read_to_string(path).unwrap();
             let doc = compile_for_test(json.clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
-            assert!(doc.pages().len() >= if name == "article" || name == "full-artigo" { 2 } else { 9 }, "{name}: {} páginas", doc.pages().len());
+            assert!(
+                doc.pages().len()
+                    >= if name == "article" || name == "full-artigo" {
+                        2
+                    } else {
+                        9
+                    },
+                "{name}: {} páginas",
+                doc.pages().len()
+            );
             assert!(pdf(json).unwrap().starts_with(b"%PDF"));
             if let Ok(dir) = std::env::var("NORMA_PREVIEW_DIR") {
                 let opts = typst_render::RenderOptions {
@@ -179,17 +215,23 @@ mod tests {
     #[test]
     fn one_and_a_half_line_spacing() {
         let path = format!("{}/fixtures/template-tcc.json", env!("CARGO_MANIFEST_DIR"));
-        let base: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let base: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let pages = |font: &str, lines: usize| {
             let mut doc = base.clone();
             doc["settings"]["font"] = font.into();
-            doc["body"] = vec![serde_json::json!({ "t": "p", "runs": [{ "s": "Linha" }] }); lines].into();
+            doc["body"] =
+                vec![serde_json::json!({ "t": "p", "runs": [{ "s": "Linha" }] }); lines].into();
             compile_for_test(doc.to_string()).unwrap().pages().len()
         };
         for font in ["times", "arial"] {
             let one = pages(font, 1);
             assert_eq!(pages(font, 34), one, "{font}: 34 linhas cabem numa página");
-            assert_eq!(pages(font, 35), one + 1, "{font}: a 35ª linha vai para a próxima");
+            assert_eq!(
+                pages(font, 35),
+                one + 1,
+                "{font}: a 35ª linha vai para a próxima"
+            );
         }
     }
 }
