@@ -258,16 +258,6 @@ button {
   flex-shrink: 0;
 }
 
-.doc-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 240px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 600;
-}
-
 .tabs {
   display: flex;
   align-self: stretch;
@@ -1401,7 +1391,7 @@ input[type="checkbox"] {
   object-fit: contain;
 }
 
-/* Janela estreita: abas e Exportar sempre visíveis; o título cede o espaço. */
+/* Janela estreita: abas e Exportar sempre visíveis. */
 .tabs,
 .topbar .menu-wrap,
 .zoom {
@@ -1426,10 +1416,6 @@ input[type="checkbox"] {
   }
 }
 @media (max-width: 860px) {
-  /* O título já aparece no menu lateral. */
-  .doc-name {
-    display: none;
-  }
   .toolbar {
     flex-wrap: wrap;
   }

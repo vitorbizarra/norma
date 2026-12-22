@@ -310,9 +310,6 @@ export default function App() {
           )}
           {doc && (
             <>
-              <span className="doc-name" title={doc.meta.title}>
-                {doc.meta.title.trim() || "Sem título"}
-              </span>
               <nav className="tabs" role="tablist">
                 {VIEWS.map(([v, label, Icon]) => (
                   <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "is-active" : ""} onClick={() => setView(v)}>
