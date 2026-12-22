@@ -56,7 +56,7 @@ export function Editor({ hidden, content, settings, zoom, article, onChange, onE
     extensions: [
       ...documentExtensions(),
       Placeholder.configure({
-        placeholder: ({ node }) => (node.type.name === "heading" ? "Título da seção" : "Comece a escrever…"),
+        placeholder: ({ node }) => (node.type.name === "heading" ? "Título da seção" : ""),
       }),
     ],
     content,
