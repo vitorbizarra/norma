@@ -131,3 +131,12 @@ NORMA_PREVIEW_DIR=/alguma/pasta cargo test --lib
 ```
 
 `python docs/assets/build.py` gera de novo o banner, a faixa de páginas e o diagrama deste README.
+
+### Como lançar uma versão
+
+1. Troque a `version` em `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e `package.json`, e rode `npm install` e `cargo check` para atualizar os arquivos de lock.
+2. Escreva as notas em `.github/release-notes/vX.Y.Z.md`: primeiro em inglês, depois uma linha `---` e o português.
+3. Leve para a `master`, crie a tag e envie: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. O workflow de release gera os instaladores para Windows, macOS e Linux e os anexa a um rascunho de GitHub Release. Revise o rascunho e publique.
+
+O workflow para se a tag for diferente da versão do app ou se faltarem as notas.

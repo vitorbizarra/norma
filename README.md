@@ -131,3 +131,12 @@ NORMA_PREVIEW_DIR=/some/folder cargo test --lib
 ```
 
 `python docs/assets/build.py` regenerates the banner, the page strip and the diagram in this README.
+
+### Releasing
+
+1. Set the new `version` in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, and run `npm install` and `cargo check` to update the lock files.
+2. Write the notes in `.github/release-notes/vX.Y.Z.md`: English first, then a `---` line and Portuguese.
+3. Merge into `master`, then tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. The release workflow builds the Windows, macOS and Linux installers and attaches them to a draft GitHub Release. Review the draft and publish it.
+
+The workflow stops if the tag does not match the app version or the notes are missing.
