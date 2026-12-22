@@ -177,6 +177,7 @@ pub fn run() {
             mcp::mcp_reply,
             mcp::mcp_render,
             mcp::mcp_command,
+            mcp::mcp_connect_claude,
             updater::updates_available,
             updater::check_update,
             updater::download_update,

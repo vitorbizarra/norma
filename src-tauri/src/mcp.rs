@@ -4,7 +4,9 @@
 //! ABNT, a permissão de cada documento e as mudanças ainda não salvas estão lá.
 
 use std::collections::HashMap;
-use std::io;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -310,7 +312,80 @@ pub fn mcp_command(app: AppHandle) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// A extensão que o Claude instala: só aponta para o Norma que já está no computador.
+fn claude_extension(command: &str) -> Result<Vec<u8>, String> {
+    let tools: Vec<Value> = serde_json::from_str::<Vec<Value>>(TOOLS)
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|t| json!({ "name": t["name"], "description": t["description"] }))
+        .collect();
+    let manifest = json!({
+        "manifest_version": "0.3",
+        "name": "norma",
+        "display_name": "Norma",
+        "version": env!("CARGO_PKG_VERSION"),
+        "description": "Lê e confere os trabalhos que você liberar no Norma. Não altera nada.",
+        "author": { "name": "Norma" },
+        "license": "GPL-3.0",
+        "icon": "icon.png",
+        "server": {
+            "type": "binary",
+            "entry_point": command,
+            "mcp_config": { "command": command, "args": ["mcp"], "env": {} },
+        },
+        "tools": tools,
+    });
+    let icon = include_bytes!("../icons/icon.png");
+    let manifest = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
+    let stored =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, bytes) in [("manifest.json", &manifest[..]), ("icon.png", &icon[..])] {
+        zip.start_file(name, stored).map_err(|e| e.to_string())?;
+        zip.write_all(bytes).map_err(|e| e.to_string())?;
+    }
+    Ok(zip.finish().map_err(|e| e.to_string())?.into_inner())
+}
+
+/// Abre a extensão no Claude, que pede a confirmação da pessoa. Devolve `false` sem o Claude instalado.
+fn open_in_claude(file: &Path) -> bool {
+    #[cfg(target_os = "macos")]
+    return Command::new("open")
+        .args(["-a", "Claude"])
+        .arg(file)
+        .status()
+        .is_ok_and(|s| s.success());
+    #[cfg(windows)]
+    let programs = {
+        let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default());
+        [
+            local.join("Microsoft/WindowsApps/claude-desktop.exe"),
+            local.join("AnthropicClaude/claude.exe"),
+        ]
+    };
+    #[cfg(target_os = "linux")]
+    let programs = [PathBuf::from("claude-desktop")];
+    #[cfg(not(target_os = "macos"))]
+    programs
+        .iter()
+        .any(|program| Command::new(program).arg(file).spawn().is_ok())
+}
+
+/// Conecta o Claude sem arquivo de configuração: gera a extensão e a abre nele.
+#[tauri::command]
+pub async fn mcp_connect_claude(app: AppHandle) -> Result<bool, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let bytes = claude_extension(&mcp_command(app)?)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = dir.join("Norma.mcpb");
+    std::fs::write(&file, bytes).map_err(|e| e.to_string())?;
+    Ok(open_in_claude(&file))
+}
+
 // ------------------------------------------------- Na ponte
+
+/// Pedido que a ponte faz ao iniciar, para a tela mostrar que o assistente conectou.
+const HELLO: &str = "hello";
 
 struct Bridge {
     app: String,
@@ -397,6 +472,15 @@ pub fn bridge(app: &str) {
         .build()
         .expect("ambiente assíncrono");
     let result = runtime.block_on(async {
+        let hello = Bridge::new(app);
+        tokio::spawn(async move {
+            // Com o Norma fechado ou o acesso desligado, não há a quem avisar.
+            let call = Call {
+                tool: HELLO.into(),
+                args: json!({}),
+            };
+            let _ = timeout(BRIDGE_TIMEOUT, hello.call(call)).await;
+        });
         let service = Bridge::new(app).serve(rmcp::transport::stdio()).await;
         match service {
             Ok(service) => service
@@ -464,6 +548,23 @@ mod tests {
             };
             assert_eq!(text, "ação\n😀");
         });
+    }
+
+    #[test]
+    fn claude_extension_points_to_the_installed_app() {
+        let command = r"C:\Usuários\Zé\norma.exe";
+        let bytes = claude_extension(command).unwrap();
+        if let Ok(dir) = std::env::var("NORMA_PREVIEW_DIR") {
+            std::fs::write(Path::new(&dir).join("Norma.mcpb"), &bytes).unwrap();
+        }
+        let mut zip = zip::ZipArchive::new(io::Cursor::new(bytes)).unwrap();
+        assert!(zip.by_name("icon.png").is_ok());
+        let manifest: Value =
+            serde_json::from_reader(zip.by_name("manifest.json").unwrap()).unwrap();
+        let config = &manifest["server"]["mcp_config"];
+        assert_eq!(config["command"], command);
+        assert_eq!(config["args"], json!(["mcp"]));
+        assert!(manifest["tools"].as_array().is_some_and(|t| !t.is_empty()));
     }
 
     #[test]
