@@ -57,6 +57,25 @@ function imageSize(src: string): Promise<{ w: number; h: number }> {
   });
 }
 
+/** Remove os primeiros `n` caracteres (espaços seguidos contam como um). */
+function dropPrefix(el: Element, n: number) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let left = n;
+  let start = true;
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    let s = (node.textContent ?? "").replace(/\s+/g, " ");
+    if (start) s = s.trimStart();
+    const cut = Math.min(left, s.length);
+    left -= cut;
+    s = s.slice(cut);
+    node.textContent = s;
+    if (s) start = false;
+    if (!left && s) return;
+  }
+}
+
+const IMAGE_TYPES = /^data:image\/(png|jpeg|gif|svg\+xml|webp);base64,/;
+
 /** Texto até o próximo título (h1–h6), removendo os elementos do caminho. */
 function takeUntilHeading(start: Element): Element[] {
   const taken: Element[] = [];
@@ -82,7 +101,8 @@ function findTitle(root: HTMLElement, names: string[]): Element | null {
 
 export async function importDocx(file: ArrayBuffer, fileName: string): Promise<ImportResult> {
   const mammoth = (await import("mammoth")).default;
-  const { value: html, messages } = await mammoth.convertToHtml(
+  const { value: html, messages } = await mammoth
+    .convertToHtml(
     { arrayBuffer: file },
     {
       styleMap: [
@@ -91,12 +111,16 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
         "p[style-name='Título 3'] => h3:fresh",
         "p[style-name='Título 4'] => h4:fresh",
         "p[style-name='Título 5'] => h5:fresh",
+        ...[2, 3, 4, 5].map((l) => `p[style-name='Subtítulo de apêndice ${l}'] => h${l}:fresh`),
         "p[style-name='Citação'] => blockquote > p:fresh",
         "p[style-name='Quote'] => blockquote > p:fresh",
         "p[style-name='Citação Intensa'] => blockquote > p:fresh",
       ],
     },
-  );
+  )
+    .catch(() => {
+      throw new Error("não é um documento do Word (.docx) válido.");
+    });
   const notes: string[] = [];
   const root = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body;
   const doc = newDocument("tcc", { type: "doc", content: [] });
@@ -185,22 +209,30 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
   let post: string | null = null;
   for (const h of Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6"))) {
     const level = Math.min(5, Number(h.tagName[1]));
-    let t = clean(h.textContent).replace(/^\d+(\.\d+)*\.?\s+/, "");
+    const full = clean(h.textContent);
+    let t = full.replace(/^\d+(\.\d+)*\.?\s+/, "");
     const m = /^(ap[eê]ndice|anexo)\s+[a-z]{1,2}\s*[-–—:]\s*/i.exec(t);
     if (m) {
       post = /anexo/i.test(m[1]) ? "anexo" : "apendice";
       t = t.slice(m[0].length);
     }
     const nh = document.createElement(`h${level}`);
-    nh.textContent = t;
+    // Tira só o prefixo, para notas de rodapé e itálicos do título continuarem.
+    nh.append(...Array.from(h.childNodes));
+    dropPrefix(nh, full.length - t.length);
+    // O negrito dos títulos vem do estilo, não do texto.
+    nh.querySelectorAll("strong, b").forEach((b) => b.replaceWith(...Array.from(b.childNodes)));
     if (m && level === 1 && post) nh.setAttribute("data-post", post);
     h.replaceWith(nh);
   }
 
   // Ilustrações: imagem com a legenda acima ("Figura 1 – …") e a fonte abaixo.
+  let skipped = 0;
   for (const img of Array.from(root.querySelectorAll("img"))) {
     const src = img.getAttribute("src") ?? "";
-    if (!src.startsWith("data:")) {
+    // EMF, WMF, TIFF e BMP não abrem no editor nem no PDF.
+    if (!IMAGE_TYPES.test(src)) {
+      skipped++;
       img.remove();
       continue;
     }
@@ -248,6 +280,7 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
     const first = table.querySelector("tr");
     first?.querySelectorAll("td").forEach((td) => {
       const th = document.createElement("th");
+      for (const a of ["colspan", "rowspan"]) if (td.hasAttribute(a)) th.setAttribute(a, td.getAttribute(a)!);
       th.innerHTML = td.innerHTML;
       td.replaceWith(th);
     });
@@ -261,6 +294,8 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
   const warnings = messages.filter((m) => m.type === "warning").length;
   if (references.length)
     notes.push(references.length === 1 ? "1 referência importada como texto livre." : `${references.length} referências importadas como texto livre.`);
+  if (skipped)
+    notes.push(skipped === 1 ? "1 imagem em formato não suportado (EMF, WMF…) ficou de fora." : `${skipped} imagens em formato não suportado (EMF, WMF…) ficaram de fora.`);
   if (warnings) notes.push(warnings === 1 ? "1 elemento de formatação do Word foi ignorado." : `${warnings} elementos de formatação do Word foram ignorados.`);
   return { doc, notes };
 }
