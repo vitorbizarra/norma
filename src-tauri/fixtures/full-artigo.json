@@ -22,6 +22,7 @@
  },
  "pre": {
   "cover": false,
+  "catalogCard": null,
   "approval": null,
   "dedication": null,
   "acknowledgments": null,

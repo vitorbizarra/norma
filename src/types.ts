@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import type { PickedImage } from "./images";
 
 export type FontFamily = "times" | "arial";
 export type TemplateId = "tcc" | "monografia" | "dissertacao" | "tese" | "trabalho" | "artigo";
@@ -58,10 +59,14 @@ export interface Meta {
   examiners: Examiner[];
   /** Lista de siglas, na ordem em que foram digitadas. */
   abbreviations: Abbreviation[];
+  /** Ficha catalográfica feita pela biblioteca, como imagem. */
+  catalogCard: PickedImage | null;
 }
 
 export interface Sections {
   cover: boolean;
+  /** Ficha catalográfica, logo após a folha de rosto. */
+  catalogCard: boolean;
   approval: boolean;
   dedication: boolean;
   acknowledgments: boolean;

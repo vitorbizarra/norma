@@ -257,6 +257,24 @@ mod tests {
         assert_eq!(page_texts(&doc).len(), pages.len() - 1);
     }
 
+    /// NBR 14724, 5.3: a ficha é o verso da folha de rosto e não entra na contagem.
+    #[test]
+    fn catalog_card_does_not_count_as_a_page() {
+        for name in ["sample", "edge"] {
+            let mut doc = fixture(name);
+            let with = page_texts(&doc);
+            assert_eq!(
+                with[2], "",
+                "{name}: a ficha vem logo após a folha de rosto"
+            );
+            doc["pre"]["catalogCard"] = serde_json::Value::Null;
+            let mut without = page_texts(&doc);
+            // Fora a página da ficha, nada muda: nem os números, nem o sumário.
+            without.insert(2, String::new());
+            assert_eq!(with, without, "{name}");
+        }
+    }
+
     /// Entrelinha 1,5 em 12 pt: 20,7 pt de uma linha à outra. Nos 24,7 cm úteis cabem 34
     /// (a última não precisa do espaço abaixo); com entrelinha menor caberiam mais.
     #[test]
