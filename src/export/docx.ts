@@ -94,6 +94,8 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
   const size = m.settings.size * 2;
   const small = m.settings.small * 2;
   const indent = cm(m.settings.indent);
+  /** Uma linha em branco de 1,5 (NBR 14724) em volta de títulos, citações e ilustrações: 1,725 vez o corpo, em vigésimos de ponto. */
+  const blank = Math.round((m.settings.size * 1.725) * 20);
 
   const images = new Map<string, Awaited<ReturnType<typeof wordImage>>>();
   for (const [name, b64] of Object.entries(m.images)) images.set(name, await wordImage(name, b64));
@@ -135,7 +137,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     new Paragraph({
       alignment: AlignmentType.CENTER,
       indent: { firstLine: 0 },
-      spacing: { after: LINE_15 },
+      spacing: { after: blank },
       pageBreakBefore: pageBreak,
       children: [text(s.toLocaleUpperCase("pt-BR"), { bold: true })],
     });
@@ -156,19 +158,19 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
   // Cidade e ano vão no rodapé da seção: ficam no pé da folha com título de qualquer tamanho.
   const cityYear = () => ({ default: new Footer({ children: [center([text(upper(m.meta.city))]), center([text(m.meta.year)])] }) });
   const abstractParas = (pageBreak: boolean) =>
-    m.pre.abstracts.flatMap((a, i) => [
+    m.pre.abstracts.flatMap((a) => [
       article
         ? new Paragraph({
             alignment: AlignmentType.CENTER,
             indent: { firstLine: 0 },
-            spacing: { before: i === 0 ? LINE_15 : LINE_15 * 2, after: 0 },
+            spacing: { before: blank, after: 0 },
             children: [text(upper(a.title), { bold: true })],
           })
         : preTitle(a.title, pageBreak),
       ...a.paras.map((p) => new Paragraph({ indent: { firstLine: 0 }, spacing: article ? { line: LINE_1 } : undefined, children: runs(p) })),
       new Paragraph({
         indent: { firstLine: 0 },
-        spacing: { before: LINE_15 },
+        spacing: { before: blank },
         children: [text(`${a.keywordsLabel}: `, { bold: true }), text(a.keywords)],
       }),
     ]);
@@ -180,7 +182,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       style: "Caption",
       alignment: AlignmentType.CENTER,
       indent: { firstLine: 0 },
-      spacing: { before: LINE_15, line: LINE_1, after: 60 },
+      spacing: { before: blank, line: LINE_1, after: 60 },
       keepNext: true,
       children: [
         text(`${label} `, { size: small }),
@@ -193,7 +195,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     new Paragraph({
       alignment: align === "left" ? AlignmentType.LEFT : AlignmentType.CENTER,
       indent: { firstLine: 0 },
-      spacing: { before: 60, line: LINE_1, after: LINE_15 },
+      spacing: { before: 60, line: LINE_1, after: blank },
       children: source.length ? [text("Fonte: ", { size: small }), ...runs(source, { size: small })] : [],
     });
   const line = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
@@ -280,7 +282,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
             out.push(
               new Paragraph({
                 indent: { left: cm(4), firstLine: 0 },
-                spacing: { line: LINE_1, before: i === 0 ? LINE_15 : 0, after: i === b.paras.length - 1 ? LINE_15 : 0 },
+                spacing: { line: LINE_1, before: i === 0 ? blank : 0, after: i === b.paras.length - 1 ? blank : 0 },
                 children: runs(p, { size: small }),
               }),
             ),
@@ -332,7 +334,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
         heading: HeadingLevel.HEADING_1,
         alignment: AlignmentType.CENTER,
         pageBreakBefore: !article,
-        spacing: article ? { before: LINE_15 * 2 } : undefined,
+        spacing: article ? { before: blank } : undefined,
         children: [text("REFERÊNCIAS")],
       }),
     );
@@ -368,11 +370,11 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     // NBR 6022: título, autoria e resumos abrem o texto, na mesma página.
     const front: (Paragraph | Table)[] = [
       center(titleRuns()),
-      ...(m.meta.titleEn ? [center([text(m.meta.titleEn, { italics: true })], { before: LINE_15 })] : []),
+      ...(m.meta.titleEn ? [center([text(m.meta.titleEn, { italics: true })], { before: blank })] : []),
       new Paragraph({
         alignment: AlignmentType.RIGHT,
         indent: { firstLine: 0 },
-        spacing: { before: LINE_15 * 2 },
+        spacing: { before: blank },
         children: [
           // Vários autores, separados por ponto e vírgula: um por linha.
           ...m.meta.author
@@ -405,16 +407,16 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     const pre: (Paragraph | TableOfContents)[] = [];
     if (m.pre.approval) {
       pre.push(center([text(upper(m.meta.author))], { pageBreak: true }));
-      pre.push(center(titleRuns(), { before: LINE_15 * 2 }));
+      pre.push(center(titleRuns(), { before: blank }));
       pre.push(...natureParas(false));
       pre.push(
         new Paragraph({
-          spacing: { before: LINE_15 * 2 },
+          spacing: { before: blank },
           indent: { firstLine: 0 },
           children: [text(`Aprovado em: ${m.pre.approval.date || "_____ de ______________ de _____."}`)],
         }),
       );
-      pre.push(center([text("BANCA EXAMINADORA", { bold: true })], { before: LINE_15 * 2 }));
+      pre.push(center([text("BANCA EXAMINADORA", { bold: true })], { before: blank }));
       for (const e of m.pre.approval.examiners) {
         pre.push(center([text("_______________________________________")], { before: cm(1.5) }));
         pre.push(center([text(e.name)]));
@@ -491,7 +493,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     },
     paragraph: {
       alignment: AlignmentType.LEFT,
-      spacing: { before: level === 1 && !article ? 0 : LINE_15 * 2, after: LINE_15, line: LINE_15 },
+      spacing: { before: level === 1 && !article ? 0 : blank, after: blank, line: LINE_15 },
       indent: { firstLine: 0 },
       keepNext: true,
     },
