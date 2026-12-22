@@ -21,6 +21,7 @@
  },
  "pre": {
   "cover": true,
+  "catalogCard": null,
   "approval": {
    "date": "",
    "examiners": [

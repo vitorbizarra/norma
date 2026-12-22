@@ -16,6 +16,7 @@ interface Template {
 
 const ALL: Sections = {
   cover: true,
+  catalogCard: false,
   approval: true,
   dedication: false,
   acknowledgments: true,
@@ -107,6 +108,7 @@ export const TEMPLATES: Template[] = [
     degreeHint: "",
     sections: {
       cover: true,
+      catalogCard: false,
       approval: false,
       dedication: false,
       acknowledgments: false,
@@ -132,6 +134,7 @@ export const TEMPLATES: Template[] = [
     degreeHint: "",
     sections: {
       cover: false,
+      catalogCard: false,
       approval: false,
       dedication: false,
       acknowledgments: false,
@@ -205,6 +208,7 @@ function emptyMeta(): Meta {
       { name: "", institution: "" },
     ],
     abbreviations: [],
+    catalogCard: null,
   };
 }
 

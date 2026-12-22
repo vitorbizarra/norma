@@ -338,6 +338,18 @@
     #city-year
   ])
 
+  // --------------------------------------------- Ficha catalográfica
+  // É o verso da folha de rosto: não entra na contagem (NBR 14724, 5.3), e a
+  // página seguinte é a 2.
+  if P.catalogCard != none {
+    page(align(center + bottom, image(
+      "/img/" + P.catalogCard.img,
+      width: P.catalogCard.width * 1cm,
+      height: P.catalogCard.height * 1cm,
+    )))
+    counter(page).update(2)
+  }
+
   // ---------------------------------------------- Folha de aprovação
   if P.approval != none {
     page(centered[

@@ -40,6 +40,7 @@ This is the PDF Norma produces:
 **Writing**
 - Templates for undergraduate final papers, specialization monographs, master's dissertations, doctoral theses, course assignments and scientific articles (NBR 6022).
 - Five section levels (NBR 6024), long quotations, footnotes, lists, appendices and annexes.
+- Library catalog card (ficha catalográfica), attached as an image after the title page and left out of the page count.
 - List of abbreviations, put in alphabetical order for you.
 - Figures, charts, photos, maps, diagrams, flowcharts, tables and *quadros* (text tables), each kind with its own numbering, caption and source.
 - The choices ABNT tolerates: Times New Roman or Arial, 12 or 11 pt text, and the 2023 or 2002 citation style.

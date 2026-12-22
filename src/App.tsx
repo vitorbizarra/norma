@@ -425,7 +425,7 @@ export default function App() {
             </div>
           </div>
         ) : view === "write" ? null : view === "data" ? (
-          <DataPanel doc={doc} onChange={update} />
+          <DataPanel key={doc.id} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
         ) : view === "refs" ? (
           <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} />
         ) : (

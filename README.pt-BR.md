@@ -40,6 +40,7 @@ Este é o PDF que o Norma gera:
 **Escrita**
 - Modelos de TCC, monografia de especialização, dissertação, tese, trabalho de disciplina e artigo científico (NBR 6022).
 - Cinco níveis de seção (NBR 6024), citação longa, notas de rodapé, listas, apêndices e anexos.
+- Ficha catalográfica da biblioteca, anexada como imagem após a folha de rosto e fora da contagem das páginas.
 - Lista de siglas, com a ordem alfabética automática.
 - Figura, gráfico, fotografia, mapa, esquema, fluxograma, tabela e quadro, cada tipo com numeração, título e fonte.
 - As opções que a ABNT tolera: Times New Roman ou Arial, texto em 12 ou 11 pt e citações no estilo de 2023 ou de 2002.

@@ -1,14 +1,16 @@
-import { Plus, RotateCcw, X } from "lucide-react";
+import { ImagePlus, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useRef } from "react";
 import { buildNature, isArticle, templateById } from "../abnt/templates";
+import { IMAGE_ACCEPT, readImage, type PickedImage } from "../images";
 import type { Abbreviation, Meta, NormaDoc, Sections, Settings } from "../types";
 
 interface Props {
   doc: NormaDoc;
   onChange: (doc: NormaDoc) => void;
+  onError: (message: string) => void;
 }
 
-export function DataPanel({ doc, onChange }: Props) {
+export function DataPanel({ doc, onChange, onError }: Props) {
   const m = doc.meta;
   const setMeta = (patch: Partial<Meta>) => {
     const meta = { ...m, ...patch };
@@ -218,6 +220,12 @@ export function DataPanel({ doc, onChange }: Props) {
               <span className="field-hint">Montada com os dados acima. A contagem das páginas começa aqui.</span>
             </span>
           </div>
+          {toggle("catalogCard", "Ficha catalográfica", "Feita pela biblioteca. Vai logo após a folha de rosto e não entra na contagem das páginas.")}
+          {doc.sections.catalogCard && (
+            <div className="nested">
+              <CatalogCard card={m.catalogCard} onChange={(catalogCard) => setMeta({ catalogCard })} onError={onError} />
+            </div>
+          )}
           {toggle("approval", "Folha de aprovação", "Data de aprovação e banca examinadora.")}
           {doc.sections.approval && (
             <div className="nested">
@@ -275,6 +283,51 @@ export function DataPanel({ doc, onChange }: Props) {
 
         {formatting}
       </div>
+    </div>
+  );
+}
+
+function CatalogCard({ card, onChange, onError }: { card: PickedImage | null; onChange: (card: PickedImage | null) => void; onError: (message: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
+  // A leitura leva um instante: grava com a função atual, para não desfazer o que foi digitado nesse meio-tempo.
+  const change = useRef(onChange);
+  change.current = onChange;
+  return (
+    <div className="card-field">
+      {card && <img src={card.src} alt="Ficha catalográfica anexada" />}
+      <div className="card-actions">
+        <button ref={pick} type="button" className="btn" onClick={() => input.current?.click()}>
+          <ImagePlus size={15} strokeWidth={1.6} /> {card ? "Trocar imagem" : "Anexar imagem"}
+        </button>
+        {card && (
+          <button type="button" className="btn" onClick={() => (onChange(null), pick.current?.focus())}>
+            <Trash2 size={15} strokeWidth={1.6} /> Remover
+          </button>
+        )}
+      </div>
+      <span className="field-hint">
+        PNG, JPG, GIF, SVG ou WebP. Se a biblioteca enviou um PDF, salve a ficha como imagem. Sem imagem, a página não aparece.
+      </span>
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        aria-label="Imagem da ficha catalográfica"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          try {
+            const image = await readImage(file);
+            // Se o documento foi trocado nesse meio-tempo, a imagem não vai para lugar nenhum.
+            if (input.current) change.current(image);
+          } catch (err) {
+            onError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+      />
     </div>
   );
 }
