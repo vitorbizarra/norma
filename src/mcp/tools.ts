@@ -60,7 +60,7 @@ const KINDS: Record<Change["kind"], string> = { text: "troca de trecho", insert:
 /** Documento liberado, aberto na tela e com permissão de sugerir. */
 async function writable(args: Args, access: Access) {
   const doc = await open(args, access);
-  if (!access.canSuggest()) throw new Error('A pessoa não permitiu sugestões. Peça para ela marcar "Pode sugerir mudanças" em "Assistentes de IA", no menu lateral do Norma.');
+  if (!access.canSuggest()) throw new Error('A pessoa não permitiu sugestões. Peça para ela marcar "Pode sugerir mudanças" em "Configurações", no menu lateral do Norma, na seção "Assistentes de IA".');
   const editor = access.suggestions.open(doc.id);
   return { doc, editor, references: [...doc.references, ...access.suggestions.waitingRefs(doc.id)] };
 }
@@ -74,7 +74,7 @@ const TOOLS = new Map<string, (args: Args, access: Access) => Promise<ToolReply>
     "list_documents",
     async (_, access) => {
       const docs = access.documents();
-      if (!docs.length) return text("Nenhum documento liberado. A pessoa escolhe quais liberar no Norma, em “Assistentes de IA”, no menu lateral.");
+      if (!docs.length) return text("Nenhum documento liberado. A pessoa escolhe quais liberar em “Configurações”, no menu lateral do Norma, na seção “Assistentes de IA”.");
       const when = (ms: number) => new Date(ms).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
       return text(docs.map((d) => `- ${d.title.trim() || "Sem título"} (${templateById(d.template).name}, editado em ${when(d.updatedAt)}). Identificador: ${d.id}`).join("\n"));
     },

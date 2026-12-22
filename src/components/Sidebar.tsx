@@ -1,28 +1,24 @@
-import { Bot, FileText, FolderOpen, PanelLeftClose, Plus, Trash2 } from "lucide-react";
+import { FileText, FolderOpen, PanelLeftClose, Plus, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { templateById } from "../abnt/templates";
-import type { ThemeChoice } from "../theme";
 import type { DocSummary } from "../types";
-import { ThemeSwitcher } from "./ThemeSwitcher";
 
 interface Props {
   open: boolean;
   docs: DocSummary[];
   currentId: string | null;
-  theme: ThemeChoice;
   onToggle: () => void;
   onOpen: (id: string) => void;
   onNew: () => void;
   onImport: () => void;
   onDelete: (id: string) => void;
-  onTheme: (v: ThemeChoice) => void;
   /** Versão instalada; vazia quando o app não se atualiza. */
   version: string;
   newVersion?: string;
   onUpdates: () => void;
-  /** Se assistentes de IA têm acesso agora; ausente fora do aplicativo. */
-  assistantsOn?: boolean;
-  onAssistants: () => void;
+  /** Se assistentes de IA têm acesso agora. */
+  assistantsOn: boolean;
+  onSettings: () => void;
 }
 
 const when = (ms: number) => {
@@ -33,7 +29,7 @@ const when = (ms: number) => {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 };
 
-export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onImport, onDelete, onTheme, version, newVersion, onUpdates, assistantsOn, onAssistants }: Props) {
+export function Sidebar({ open, docs, currentId, onToggle, onOpen, onNew, onImport, onDelete, version, newVersion, onUpdates, assistantsOn, onSettings }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
@@ -96,17 +92,11 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
         ))}
       </nav>
 
-      {assistantsOn !== undefined && (
-        <div className="sidebar-assist">
-          <button type="button" className="side-link" onClick={onAssistants}>
-            <Bot size={16} strokeWidth={1.6} /> Assistentes de IA
-            {assistantsOn && <span className="side-state" role="img" aria-label="Ligado" title="Ligado" />}
-          </button>
-        </div>
-      )}
-
       <div className="sidebar-foot">
-        <ThemeSwitcher value={theme} onChange={onTheme} />
+        <button type="button" className="side-link" onClick={onSettings}>
+          <Settings size={16} strokeWidth={1.6} /> Configurações
+          {assistantsOn && <span className="side-state" role="img" aria-label="Assistentes de IA com acesso" title="Assistentes de IA com acesso" />}
+        </button>
         {version && (
           <button type="button" className={`version-btn${newVersion ? " is-new" : ""}`} onClick={onUpdates} title="Atualizações">
             {newVersion ? `Atualizar para a ${newVersion}` : `Versão ${version}`}

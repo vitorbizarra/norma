@@ -2,9 +2,9 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import type { ThemeChoice } from "../theme";
 
 const OPTIONS = [
-  { id: "light", label: "Tema claro", Icon: Sun },
-  { id: "dark", label: "Tema escuro", Icon: Moon },
-  { id: "system", label: "Tema do sistema", Icon: Monitor },
+  { id: "light", label: "Claro", Icon: Sun },
+  { id: "dark", label: "Escuro", Icon: Moon },
+  { id: "system", label: "Sistema", Icon: Monitor },
 ] as const;
 
 export function ThemeSwitcher({ value, onChange }: { value: ThemeChoice; onChange: (v: ThemeChoice) => void }) {
@@ -16,11 +16,9 @@ export function ThemeSwitcher({ value, onChange }: { value: ThemeChoice; onChang
           type="button"
           className={value === id ? "is-active" : ""}
           aria-pressed={value === id}
-          aria-label={label}
-          title={label}
           onClick={() => onChange(id)}
         >
-          <Icon size={16} strokeWidth={1.6} />
+          <Icon size={16} strokeWidth={1.6} /> {label}
         </button>
       ))}
     </div>

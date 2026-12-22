@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, MessageSquareText, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, inTauri, listDocuments, loadDocument, onAppClose, saveDocument, saveVersion } from "./api";
 import { anchorLabels, numberItems } from "./abnt/numbering";
@@ -9,13 +9,13 @@ import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { CrossrefDialog } from "./components/CrossrefDialog";
-import { AssistantsDialog } from "./components/AssistantsDialog";
 import { clientName, SuggestionsPanel } from "./components/SuggestionsPanel";
 import { HistoryDialog } from "./components/HistoryDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
 import { NewerFileDialog } from "./components/NewerFileDialog";
 import { NoteDialog } from "./components/NoteDialog";
+import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
 import { docStore } from "./docStore";
@@ -121,7 +121,7 @@ export default function App() {
   }, []);
 
   const updates = useUpdates(flush);
-  const [assistantsOpen, setAssistantsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const assistants = useAssistants(
     {
       documents: () => docs,
@@ -399,7 +399,7 @@ export default function App() {
     }
   };
 
-  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || assistantsOpen || updatesOpen || newerFile !== null;
+  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || settingsOpen || updatesOpen || newerFile !== null;
   const zoomView = doc && (view === "write" || view === "preview") ? view : null;
   const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
 
@@ -474,18 +474,16 @@ export default function App() {
         open={sidebarOpen}
         docs={docs}
         currentId={doc?.id ?? null}
-        theme={theme}
         onToggle={() => setSidebarOpen(false)}
         onOpen={open}
         onNew={() => setPicking(true)}
         onImport={() => fileInput.current?.click()}
         onDelete={remove}
-        onTheme={setTheme}
         version={updates.version}
         newVersion={updates.found?.version}
         onUpdates={() => setUpdatesOpen(true)}
-        assistantsOn={inTauri ? assistants.on : undefined}
-        onAssistants={() => setAssistantsOpen(true)}
+        assistantsOn={inTauri && assistants.on}
+        onSettings={() => setSettingsOpen(true)}
       />
 
       <main className="main">
@@ -519,8 +517,12 @@ export default function App() {
                 </div>
               )}
               {waiting.length > 0 && !reviewing && (
-                <button type="button" className="btn" onClick={() => setReviewing(true)}>
-                  {waiting.length} {waiting.length === 1 ? "sugestão" : "sugestões"}
+                <button type="button" className="btn" title="Revisar as sugestões" onClick={() => setReviewing(true)}>
+                  <MessageSquareText size={15} strokeWidth={1.6} aria-label="Sugestões" />
+                  <span>
+                    {waiting.length}
+                    <span className="suggest-word">{waiting.length === 1 ? " sugestão" : " sugestões"}</span>
+                  </span>
                 </button>
               )}
               {inTauri && (
@@ -697,7 +699,9 @@ export default function App() {
           onClose={() => setNewerFile(null)}
         />
       )}
-      {assistantsOpen && <AssistantsDialog assistants={assistants} docs={docs} current={doc?.id} onClose={() => setAssistantsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsDialog theme={theme} onTheme={setTheme} assistants={inTauri ? assistants : undefined} docs={docs} current={doc?.id} onClose={() => setSettingsOpen(false)} />
+      )}
       {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
       {updates.found && !updatesOpen && !noticeClosed && (
         <div className="update-notice" role="status">

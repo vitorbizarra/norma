@@ -3,8 +3,8 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 interface Props {
   label: string;
   wide?: boolean;
-  /** "full" ocupa quase toda a janela. */
-  size?: "full";
+  /** "full" ocupa quase toda a janela; "settings" tem altura fixa, para não pular ao trocar de seção. */
+  size?: "full" | "settings";
   onClose: () => void;
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
   children: ReactNode;

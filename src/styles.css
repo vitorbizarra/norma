@@ -90,6 +90,8 @@ button {
 }
 
 .main {
+  /* As barras se ajustam a esta largura, que muda com o menu lateral e o painel de sugestões. */
+  container: main / inline-size;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -442,7 +444,7 @@ button {
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   flex-shrink: 0;
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 
 .tool {
@@ -1190,12 +1192,56 @@ input[type="checkbox"] {
   }
 }
 
-/* Assistentes de IA. */
-.sidebar-assist {
-  flex-shrink: 0;
-  padding: 8px;
+/* Configurações: as seções à esquerda e o conteúdo rolando à direita. */
+.modal.settings {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: min(680px, calc(100vh - 48px));
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.settings-body {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  margin: 14px -20px 0;
   border-top: 1px solid var(--line);
 }
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--line);
+}
+.settings-tabs [aria-selected="true"] {
+  background: var(--active);
+}
+.settings-panel {
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+}
+.settings-panel > :first-child {
+  margin-top: 0;
+}
+.settings-panel .theme-switcher {
+  margin-bottom: 8px;
+}
+@media (max-width: 640px) {
+  .settings-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .settings-tabs {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+/* Assistentes de IA. */
 .side-state {
   width: 7px;
   height: 7px;
@@ -1412,7 +1458,16 @@ input[type="checkbox"] {
   flex: 1 1 auto;
   justify-content: center;
 }
-/* Em janela estreita, o painel fica sobre o texto. */
+/* Quando não sobra largura para as barras, o painel fica sobre o texto. */
+@media (max-width: 1210px) {
+  .sidebar:not(.is-closed) ~ .suggest {
+    position: fixed;
+    inset: 48px 0 0 auto;
+    z-index: 20;
+    width: min(340px, 100vw);
+    box-shadow: var(--shadow);
+  }
+}
 @media (max-width: 980px) {
   .suggest {
     position: fixed;
@@ -1873,7 +1928,7 @@ input[type="checkbox"] {
 .tabs button {
   white-space: nowrap;
 }
-@media (max-width: 960px) {
+@container main (max-width: 950px) {
   .topbar {
     gap: 12px;
     padding: 0 10px;
@@ -1881,16 +1936,18 @@ input[type="checkbox"] {
   .tabs {
     gap: 12px;
   }
+}
+@container main (max-width: 700px) {
+  .topbar {
+    gap: 8px;
+  }
+}
+@media (max-width: 960px) {
   .sidebar {
     width: 200px;
   }
   .sidebar.is-closed {
     margin-left: -200px;
-  }
-}
-@media (max-width: 860px) {
-  .toolbar {
-    flex-wrap: wrap;
   }
 }
 
@@ -1997,9 +2054,11 @@ input[type="checkbox"] {
   gap: 4px;
 }
 .theme-switcher button {
-  display: grid;
-  place-items: center;
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -2015,9 +2074,17 @@ input[type="checkbox"] {
   color: var(--text);
 }
 
-@media (max-width: 960px) {
+@container main (max-width: 950px) {
   .tabs button svg,
-  .topbar .btn svg {
+  .topbar .menu-wrap .btn svg,
+  .suggest-word {
+    display: none;
+  }
+}
+
+/* Na menor janela com o menu aberto, o zoom fica só no teclado e no Ctrl + roda. */
+@container main (max-width: 650px) {
+  .topbar .zoom {
     display: none;
   }
 }
