@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { emptyReference, formatReference, REF_TYPES, sortReferences, type Run } from "../abnt/references";
+import { disambiguate, emptyReference, formatReference, REF_TYPES, sortReferences, type Run } from "../abnt/references";
 import type { Person, Reference, RefType } from "../types";
 
 export function RunsView({ runs }: { runs: Run[] }) {
@@ -176,7 +176,7 @@ export function ReferencesPanel({ references, onChange }: Props) {
     onChange(exists ? references.map((x) => (x.id === r.id ? r : x)) : [...references, r]);
     setEditing(null);
   };
-  const sorted = sortReferences(references);
+  const sorted = sortReferences(disambiguate(references));
 
   return (
     <div className="panel-scroll">
@@ -208,7 +208,7 @@ export function ReferencesPanel({ references, onChange }: Props) {
                 <RunsView runs={formatReference(r)} />
               </p>
               <div className="ref-actions">
-                <button type="button" className="link-btn" onClick={() => setEditing(r)}>
+                <button type="button" className="link-btn" onClick={() => setEditing(references.find((x) => x.id === r.id) ?? r)}>
                   Editar
                 </button>
                 <button type="button" className="link-btn" onClick={() => onChange(references.filter((x) => x.id !== r.id))}>

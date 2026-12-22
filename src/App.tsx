@@ -3,6 +3,7 @@ import type { Editor as TEditor } from "@tiptap/react";
 import { Minus, PanelLeftOpen, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, saveDocument } from "./api";
+import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { NoteDialog } from "./components/NoteDialog";
@@ -66,7 +67,7 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    docStore.set({ references: doc?.references ?? [], settings: doc?.settings ?? null });
+    docStore.set({ references: disambiguate(doc?.references ?? []), settings: doc?.settings ?? null });
   }, [doc?.references, doc?.settings]);
 
   const flush = useCallback(() => {
@@ -412,7 +413,7 @@ export default function App() {
 
       {citation && doc && (
         <CitationDialog
-          references={doc.references}
+          references={disambiguate(doc.references)}
           settings={doc.settings}
           initial={citation.initial}
           onSubmit={submitCitation}

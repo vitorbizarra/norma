@@ -2,7 +2,7 @@
 // e o DOCX: blocos simples com trechos formatados.
 import type { JSONContent } from "@tiptap/core";
 import { kindById, LIST_ORDER } from "../abnt/illustrations";
-import { formatCitation, formatReference, sortReferences, type Run } from "../abnt/references";
+import { disambiguate, formatCitation, formatReference, sortReferences, type Run } from "../abnt/references";
 import { isArticle } from "../abnt/templates";
 import type { NormaDoc } from "../types";
 
@@ -230,7 +230,8 @@ function buildBlocks(doc: NormaDoc): Built {
   return { body, post, images };
 }
 
-export function toExportModel(doc: NormaDoc): ExportModel {
+export function toExportModel(source: NormaDoc): ExportModel {
+  const doc = { ...source, references: disambiguate(source.references) };
   const m = doc.meta;
   const s = doc.sections;
   const article = isArticle(doc);

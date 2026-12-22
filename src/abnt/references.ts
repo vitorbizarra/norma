@@ -229,7 +229,7 @@ function titleCase(s: string): string {
     .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toLocaleUpperCase("pt-BR"));
 }
 
-const YEAR = /\b(1[5-9]|20)\d{2}\b/g;
+const YEAR = /\b(1[5-9]|20)\d{2}[a-z]?\b/g;
 
 /** Ano da obra; no texto livre, o último ano que aparece nela. */
 export function refYear(r: Reference): string {
@@ -271,6 +271,34 @@ function citationNames(r: Reference, style: CitationStyle, inParens: boolean): s
   if (t(r.corporate)) return caps ? upper(t(r.corporate)) : t(r.corporate);
   const first = t(r.title).split(/\s+/)[0] ?? "";
   return `${caps ? upper(first) : first}...`;
+}
+
+/**
+ * Obras do mesmo autor e do mesmo ano ganham letras depois da data, na ordem
+ * da lista de referências (NBR 10520): 2020a, 2020b. As demais voltam iguais.
+ */
+export function disambiguate(refs: Reference[]): Reference[] {
+  const groups = new Map<string, Reference[]>();
+  for (const r of sortReferences(refs)) {
+    const year = refYear(r);
+    if (!year) continue;
+    const key = `${citationNames(r, "2002", true)}|${year}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const letters = new Map<string, string>();
+  for (const g of groups.values())
+    if (g.length > 1) g.forEach((r, i) => i < 26 && letters.set(r.id, String.fromCharCode(97 + i)));
+  if (!letters.size) return refs;
+  return refs.map((r) => {
+    const l = letters.get(r.id);
+    if (!l) return r;
+    if (r.type !== "livre") return { ...r, year: `${t(r.year)}${l}` };
+    // No texto livre, a letra vai no próprio ano da obra, não no do acesso.
+    const cut = r.raw.search(/dispon[ií]vel em|acesso em/i);
+    const head = cut < 0 ? r.raw : r.raw.slice(0, cut);
+    const at = head.lastIndexOf(refYear(r)) + refYear(r).length;
+    return { ...r, raw: r.raw.slice(0, at) + l + r.raw.slice(at) };
+  });
 }
 
 /** "(Silva; Souza, 2020, p. 15)" ou "Silva e Souza (2020, p. 15)". */
