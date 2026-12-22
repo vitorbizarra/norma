@@ -154,7 +154,7 @@ mod tests {
     /// Diagrama os exemplos; com NORMA_PREVIEW_DIR definido, grava cada página em PNG.
     #[test]
     fn fixtures_compile() {
-        for name in ["sample", "template-tcc", "article", "full-tcc", "full-artigo"] {
+        for name in ["sample", "template-tcc", "article", "full-tcc", "full-artigo", "edge"] {
             let path = format!("{}/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
             let json = std::fs::read_to_string(path).unwrap();
             let doc = compile_for_test(json.clone()).unwrap_or_else(|e| panic!("{name}: {e}"));

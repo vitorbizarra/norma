@@ -177,58 +177,94 @@
    ],
    "rows": [
     [
-     [
-      {
-       "s": "Grupo",
-       "b": true
-      }
-     ],
-     [
-      {
-       "s": "Média",
-       "b": true
-      }
-     ],
-     [
-      {
-       "s": "Desvio",
-       "b": true
-      }
-     ]
+     {
+      "runs": [
+       {
+        "s": "Grupo",
+        "b": true
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "Média",
+        "b": true
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "Desvio",
+        "b": true
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     }
     ],
     [
-     [
-      {
-       "s": "A"
-      }
-     ],
-     [
-      {
-       "s": "7,5"
-      }
-     ],
-     [
-      {
-       "s": "1,2"
-      }
-     ]
+     {
+      "runs": [
+       {
+        "s": "A"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "7,5"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "1,2"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     }
     ],
     [
-     [
-      {
-       "s": "B"
-      }
-     ],
-     [
-      {
-       "s": "8,1"
-      }
-     ],
-     [
-      {
-       "s": "0,9"
-      }
-     ]
+     {
+      "runs": [
+       {
+        "s": "B"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "8,1"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "0,9"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     }
     ]
    ]
   },
@@ -245,28 +281,44 @@
    "source": [],
    "rows": [
     [
-     [
-      {
-       "s": "Termo"
-      }
-     ],
-     [
-      {
-       "s": "Definição"
-      }
-     ]
+     {
+      "runs": [
+       {
+        "s": "Termo"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "Definição"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     }
     ],
     [
-     [
-      {
-       "s": "ABNT"
-      }
-     ],
-     [
-      {
-       "s": "Associação Brasileira de Normas Técnicas"
-      }
-     ]
+     {
+      "runs": [
+       {
+        "s": "ABNT"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "runs": [
+       {
+        "s": "Associação Brasileira de Normas Técnicas"
+       }
+      ],
+      "cols": 1,
+      "rows": 1
+     }
     ]
    ]
   },
@@ -334,18 +386,25 @@
   },
   {
    "t": "list",
-   "ordered": false,
    "items": [
-    [
-     {
-      "s": "primeiro item;"
-     }
-    ],
-    [
-     {
-      "s": "segundo item."
-     }
-    ]
+    {
+     "runs": [
+      {
+       "s": "primeiro item;"
+      }
+     ],
+     "level": 0,
+     "marker": "•"
+    },
+    {
+     "runs": [
+      {
+       "s": "segundo item."
+      }
+     ],
+     "level": 0,
+     "marker": "•"
+    }
    ]
   },
   {

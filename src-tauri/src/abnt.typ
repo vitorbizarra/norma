@@ -92,6 +92,10 @@
   }
 }
 #let runs(rs) = rs.map(run).join()
+// Sem as notas de rodapé: no sumário elas sairiam repetidas.
+#let runs-plain(rs) = [#rs.filter(r => r.at("fn", default: none) == none).map(run).join()]
+// Identificação da ilustração; sem título, fica só "Figura 1".
+#let caption-of(rs) = if rs.len() == 0 { figure.caption(separator: none, []) } else { figure.caption(runs(rs)) }
 #let lines(s) = s.split("\n").map(x => [#x]).join(linebreak())
 
 // NBR 6024: primária em negrito maiúsculo, secundária maiúscula,
@@ -136,13 +140,13 @@
   let el = it.element
   set par(first-line-indent: 0pt, justify: false, leading: lead15, spacing: lead15)
   if el.func() == figure {
-    link(el.location(), block(par(hanging-indent: 1.2cm)[#it.prefix() – #el.caption.body#dots#it.page()]))
+    link(el.location(), block(par(hanging-indent: 1.2cm)[#it.prefix()#if el.caption.body != [] [ – #el.caption.body]#dots#it.page()]))
   } else {
     let style = b => if el.numbering == none { strong(b) } else { heading-style(el.level, b) }
     link(el.location(), grid(
       columns: (num-width, 1fr),
       style(if it.prefix() != none { it.prefix() } else { [] }),
-      [#style(el.body)#dots#it.page()],
+      [#style(el.supplement)#dots#it.page()],
     ))
   }
 }
@@ -184,6 +188,7 @@
       level: b.level,
       numbering: if numbered { "1.1" } else { none },
       outlined: numbered or b.level == 1,
+      supplement: runs-plain(b.runs),
       runs(b.runs),
     )
   } else if b.t == "p" {
@@ -197,17 +202,18 @@
     }))
   } else if b.t == "list" {
     set par(first-line-indent: 0pt)
-    let items = b.items.map(runs)
-    if b.ordered {
-      enum(indent: S.indent * 1cm, spacing: lead15, ..items)
-    } else {
-      list(indent: S.indent * 1cm, spacing: lead15, ..items)
+    for it in b.items {
+      block(above: lead15, below: lead15, pad(left: (S.indent + it.level * 0.75) * 1cm, grid(
+        columns: (0.75cm, 1fr),
+        it.marker,
+        runs(it.runs),
+      )))
     }
   } else if b.t == "figure" {
     figure(
       kind: b.kind,
       supplement: b.label,
-      caption: runs(b.caption),
+      caption: caption-of(b.caption),
       block(width: b.width * 1%, {
         image("/img/" + b.img, width: 100%)
         if b.source.len() > 0 {
@@ -218,8 +224,13 @@
       }),
     )
   } else if b.t == "table" {
-    let cols = calc.max(1, b.rows.map(r => r.len()).fold(1, calc.max))
-    let cells = b.rows.map(r => r.map(c => runs(c)) + range(cols - r.len()).map(_ => [])).flatten()
+    let cols = b.rows.map(r => r.map(c => c.cols).sum(default: 0)).fold(1, calc.max)
+    let cell(c) = table.cell(colspan: c.cols, rowspan: c.rows, runs(c.runs))
+    // O cabeçalho se repete quando a tabela continua em outra página.
+    let has-header = b.header and b.rows.len() > 1 and b.rows.first().all(c => c.rows == 1)
+    let cells = b.rows.enumerate().map(((i, r)) => {
+      if i == 0 and has-header { (table.header(..r.map(cell)),) } else { r.map(cell) }
+    }).flatten()
     let rules = if b.kind == "quadro" {
       ()
     } else {
@@ -228,11 +239,10 @@
       if b.header and b.rows.len() > 1 { hs.push(table.hline(y: 1)) }
       hs
     }
-    show figure: set block(breakable: b.rows.len() > 25)
-    figure(
+    let fig = figure(
       kind: b.kind,
       supplement: b.label,
-      caption: runs(b.caption),
+      caption: caption-of(b.caption),
       {
         set text(size: small-size)
         set par(leading: lead1, spacing: lead1, first-line-indent: 0pt, justify: false)
@@ -250,6 +260,12 @@
         }
       },
     )
+    // Tabela alta demais para ficar inteira continua na página seguinte.
+    context {
+      let tall = measure(fig, width: 16cm).height > 15cm
+      show figure: set block(breakable: tall)
+      fig
+    }
   } else if b.t == "break" {
     pagebreak(weak: true)
   }
@@ -257,7 +273,7 @@
 
 #let references = {
   if data.references.len() > 0 {
-    heading(level: 1, numbering: none, outlined: true)[REFERÊNCIAS]
+    heading(level: 1, numbering: none, outlined: true, supplement: [REFERÊNCIAS])[REFERÊNCIAS]
     set par(justify: false, first-line-indent: 0pt, leading: lead1, spacing: 1.2em)
     for r in data.references { par(runs(r)) }
   }

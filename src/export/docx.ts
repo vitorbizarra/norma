@@ -165,7 +165,6 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
   const line = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
   const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const tableOf = (b: Extract<Block, { t: "table" }>) => {
-    const cols = Math.max(1, ...b.rows.map((r) => r.length));
     const quadro = b.kind === "quadro";
     return new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
@@ -181,9 +180,11 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
         (row, ri) =>
           new TableRow({
             tableHeader: ri === 0 && b.header,
-            children: Array.from({ length: cols }, (_, ci) => {
-              const cell = row[ci] ?? [];
+            cantSplit: true,
+            children: row.map((cell) => {
               return new TableCell({
+                columnSpan: cell.cols > 1 ? cell.cols : undefined,
+                rowSpan: cell.rows > 1 ? cell.rows : undefined,
                 borders: !quadro && b.header && ri === 0 ? { bottom: line } : undefined,
                 margins: { left: 80, right: 80, top: 40, bottom: 40 },
                 children: [
@@ -191,7 +192,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
                     alignment: AlignmentType.LEFT,
                     indent: { firstLine: 0 },
                     spacing: { line: LINE_1 },
-                    children: runs(cell, { size: small }),
+                    children: runs(cell.runs, { size: small }),
                   }),
                 ],
               });
@@ -204,7 +205,13 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
   // --- Blocos do texto.
   const blocks = (list: Block[]): (Paragraph | Table)[] => {
     const out: (Paragraph | Table)[] = [];
+    // A quebra de página vai no parágrafo seguinte, para não sobrar uma linha em branco no topo.
+    let breakNext = false;
     for (const b of list) {
+      if (breakNext && b.t !== "p") {
+        out.push(new Paragraph({ pageBreakBefore: true, children: [] }));
+        breakNext = false;
+      }
       switch (b.t) {
         case "h": {
           if (b.post) {
@@ -230,7 +237,8 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
           break;
         }
         case "p":
-          out.push(new Paragraph({ children: runs(b.runs) }));
+          out.push(new Paragraph({ pageBreakBefore: breakNext || undefined, children: runs(b.runs) }));
+          breakNext = false;
           break;
         case "quote":
           b.paras.forEach((p, i) =>
@@ -244,11 +252,11 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
           );
           break;
         case "list":
-          b.items.forEach((item, i) =>
+          b.items.forEach((item) =>
             out.push(
               new Paragraph({
-                indent: { left: indent + cm(0.6), hanging: cm(0.6) },
-                children: [text(b.ordered ? `${i + 1}.` : "•"), new TextRun({ children: [new Tab()] }), ...runs(item)],
+                indent: { left: indent + cm(0.75 * (item.level + 1)), hanging: cm(0.75) },
+                children: [text(item.marker), new TextRun({ children: [new Tab()] }), ...runs(item.runs)],
               }),
             ),
           );
@@ -275,7 +283,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
           out.push(captionPara(b.label, b.caption), tableOf(b), sourcePara(b.source, "left"));
           break;
         case "break":
-          out.push(new Paragraph({ pageBreakBefore: true, children: [] }));
+          breakNext = true;
           break;
       }
     }

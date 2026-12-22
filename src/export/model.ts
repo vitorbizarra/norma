@@ -10,10 +10,24 @@ export type Block =
   | { t: "h"; level: number; number: string; runs: Run[]; post?: "apendice" | "anexo" }
   | { t: "p"; runs: Run[] }
   | { t: "quote"; paras: Run[][] }
-  | { t: "list"; ordered: boolean; items: Run[][] }
+  | { t: "list"; items: ListItem[] }
   | { t: "figure"; kind: string; label: string; img: string; width: number; natW: number; natH: number; caption: Run[]; source: Run[] }
-  | { t: "table"; kind: string; label: string; header: boolean; rows: Run[][][]; caption: Run[]; source: Run[] }
+  | { t: "table"; kind: string; label: string; header: boolean; rows: Cell[][]; caption: Run[]; source: Run[] }
   | { t: "break" };
+
+/** Item de lista já com o marcador; vazio nos parágrafos que continuam o item. */
+export interface ListItem {
+  runs: Run[];
+  level: number;
+  marker: string;
+}
+
+/** Célula de tabela, com quantas colunas e linhas ela ocupa. */
+export interface Cell {
+  runs: Run[];
+  cols: number;
+  rows: number;
+}
 
 export interface Abstract {
   title: string;
@@ -104,6 +118,15 @@ const MIME_EXT: Record<string, string> = {
   "image/webp": "webp",
 };
 
+/** Altura máxima de uma ilustração (19 cm), para caber na página com título e fonte. */
+const MAX_FIGURE_RATIO = 19 / 16;
+
+/** Largura em %, reduzida quando a imagem ficaria mais alta que a página. */
+function figureWidth(width: number, natW: number, natH: number): number {
+  if (!natW || !natH) return width;
+  return Math.min(width, Math.floor((1000 * MAX_FIGURE_RATIO * natW) / natH) / 10);
+}
+
 interface Built {
   body: Block[];
   post: Block[];
@@ -117,17 +140,23 @@ function buildBlocks(doc: NormaDoc): Built {
   const counters = [0, 0, 0, 0, 0];
   const postCount = { apendice: 0, anexo: 0 };
   let out = body;
+  const article = isArticle(doc);
 
-  const cellRuns = (cell: JSONContent): Run[] => {
-    const runs: Run[] = [];
-    (cell.content ?? []).forEach((p, i) => {
-      if (i > 0) runs.push({ s: "", br: true });
-      runs.push(...inlineRuns(p.content, doc));
+  // Uma célula é uma sequência de linhas: parágrafos, itens de lista e citações.
+  const cellLines = (nodes: JSONContent[] | undefined): Run[][] =>
+    (nodes ?? []).flatMap((n) => {
+      if (n.type === "bulletList" || n.type === "orderedList")
+        return listItems(n).map((it) => [{ s: `${"  ".repeat(it.level)}${it.marker ? `${it.marker} ` : ""}` }, ...it.runs]);
+      if (n.type === "blockquote") return cellLines(n.content);
+      return n.type === "paragraph" || n.type === "heading" ? [inlineRuns(n.content, doc)] : [];
     });
-    return runs;
-  };
+  const cellOf = (cell: JSONContent): Cell => ({
+    runs: cellLines(cell.content).flatMap((l, i) => (i > 0 ? [{ s: "", br: true }, ...l] : l)),
+    cols: Math.max(1, Number(cell.attrs?.colspan) || 1),
+    rows: Math.max(1, Number(cell.attrs?.rowspan) || 1),
+  });
   const tableBlock = (table: JSONContent | undefined, attrs: Record<string, string>): Block => {
-    const rows = (table?.content ?? []).map((row) => (row.content ?? []).map(cellRuns));
+    const rows = (table?.content ?? []).map((row) => (row.content ?? []).map(cellOf));
     const first = table?.content?.[0]?.content ?? [];
     const kind = attrs.kind === "quadro" ? "quadro" : "tabela";
     return {
@@ -135,23 +164,36 @@ function buildBlocks(doc: NormaDoc): Built {
       kind,
       label: kindById(kind).label,
       header: first.length > 0 && first.every((c) => c.type === "tableHeader"),
-      rows: rows.length ? rows : [[[]]],
+      rows: rows.length ? rows : [[{ runs: [], cols: 1, rows: 1 }]],
       caption: textRuns(attrs.caption ?? ""),
       source: textRuns(attrs.source ?? ""),
     };
   };
-  const listItems = (node: JSONContent): Run[][] => {
-    const items: Run[][] = [];
-    for (const li of node.content ?? []) {
+  const listItems = (list: JSONContent, level = 0, onBlock?: (n: JSONContent) => void): ListItem[] => {
+    const items: ListItem[] = [];
+    const start = Number(list.attrs?.start ?? 1);
+    (list.content ?? []).forEach((li, i) => {
+      let marker = list.type === "orderedList" ? `${start + i}.` : "•";
       for (const child of li.content ?? []) {
-        if (child.type === "paragraph") items.push(inlineRuns(child.content, doc));
-        else if (child.type === "bulletList" || child.type === "orderedList") items.push(...listItems(child));
+        if (child.type === "paragraph") {
+          items.push({ runs: inlineRuns(child.content, doc), level, marker });
+          marker = "";
+        } else if (child.type === "bulletList" || child.type === "orderedList") {
+          items.push(...listItems(child, level + 1, onBlock));
+        } else onBlock?.(child);
       }
-    }
+    });
     return items;
   };
+  const isEmptyPara = (b: Block | undefined) => b?.t === "p" && !b.runs.some((r) => r.s.trim() || r.fn);
+  /** A seção primária já começa em página nova: uma quebra logo antes deixaria uma página em branco. */
+  const dropBreakBefore = (list: Block[]) => {
+    let i = list.length;
+    while (i > 0 && (isEmptyPara(list[i - 1]) || list[i - 1].t === "break")) i--;
+    if (list.slice(i).some((b) => b.t === "break")) list.length = i;
+  };
 
-  for (const node of doc.body.content ?? []) {
+  const emit = (node: JSONContent) => {
     switch (node.type) {
       case "heading": {
         const level = Math.min(5, Math.max(1, Number(node.attrs?.level ?? 1)));
@@ -160,13 +202,15 @@ function buildBlocks(doc: NormaDoc): Built {
         if (postKind === "apendice" || postKind === "anexo") {
           // A partir do primeiro apêndice ou anexo, tudo vai depois das referências.
           out = post;
+          if (!article) dropBreakBefore(out);
           const n = postCount[postKind]++;
           const label = `${postKind === "apendice" ? "APÊNDICE" : "ANEXO"} ${letter(n)}`;
-          const title = upper(textOf(runs).trim());
-          out.push({ t: "h", level: 1, number: "", post: postKind, runs: [{ s: title ? `${label} – ${title}` : label }] });
+          const title = runs.map((r) => ({ ...r, s: upper(r.s) }));
+          out.push({ t: "h", level: 1, number: "", post: postKind, runs: textOf(title).trim() ? [{ s: `${label} – ` }, ...title] : [{ s: label }] });
           break;
         }
         if (!textOf(runs).trim()) break;
+        if (level === 1 && !article) dropBreakBefore(out);
         // Seções primárias e secundárias vão em maiúsculas (NBR 6024).
         if (level <= 2) runs = runs.map((r) => ({ ...r, s: upper(r.s) }));
         if (out === post) {
@@ -182,51 +226,70 @@ function buildBlocks(doc: NormaDoc): Built {
       case "paragraph":
         out.push({ t: "p", runs: inlineRuns(node.content, doc) });
         break;
-      case "blockquote":
-        out.push({
-          t: "quote",
-          paras: (node.content ?? []).filter((c) => c.type === "paragraph").map((c) => inlineRuns(c.content, doc)),
-        });
+      case "blockquote": {
+        // Só parágrafos seguem recuados; o resto (lista, figura…) sai como bloco próprio.
+        let quote: Run[][] = [];
+        const flush = () => {
+          if (quote.length) out.push({ t: "quote", paras: quote });
+          quote = [];
+        };
+        for (const c of node.content ?? []) {
+          if (c.type === "paragraph") quote.push(inlineRuns(c.content, doc));
+          else {
+            flush();
+            emit(c);
+          }
+        }
+        flush();
         break;
+      }
       case "bulletList":
-      case "orderedList":
-        out.push({ t: "list", ordered: node.type === "orderedList", items: listItems(node) });
+      case "orderedList": {
+        const after: JSONContent[] = [];
+        out.push({ t: "list", items: listItems(node, 0, (n) => after.push(n)) });
+        after.forEach(emit);
         break;
+      }
       case "figure": {
         const a = node.attrs ?? {};
         const m = /^data:([^;]+);base64,(.*)$/s.exec(String(a.src ?? ""));
-        if (!m) break;
-        const name = `img${Object.keys(images).length + 1}.${MIME_EXT[m[1]] ?? "png"}`;
+        if (!m || !MIME_EXT[m[1]]) break;
+        const name = `img${Object.keys(images).length + 1}.${MIME_EXT[m[1]]}`;
         images[name] = m[2];
+        const natW = Number(a.natW) || 0;
+        const natH = Number(a.natH) || 0;
         out.push({
           t: "figure",
           kind: kindById(a.kind ?? "figura").id,
           label: kindById(a.kind ?? "figura").label,
           img: name,
-          width: Number(a.width) || 75,
-          natW: Number(a.natW) || 0,
-          natH: Number(a.natH) || 0,
+          width: figureWidth(Number(a.width) || 75, natW, natH),
+          natW,
+          natH,
           caption: textRuns(a.caption ?? ""),
           source: textRuns(a.source ?? ""),
         });
         break;
       }
       case "tableBlock":
-        out.push(tableBlock(node.content?.[0], (node.attrs ?? {}) as Record<string, string>));
+      case "table": {
+        const table = node.type === "table" ? node : node.content?.[0];
+        out.push(tableBlock(table, node.type === "table" ? {} : ((node.attrs ?? {}) as Record<string, string>)));
+        // Ilustrações dentro de células saem logo depois da tabela.
+        const figures = (n: JSONContent): JSONContent[] => (n.type === "figure" ? [n] : (n.content ?? []).flatMap(figures));
+        figures(table ?? {}).forEach(emit);
         break;
-      case "table":
-        out.push(tableBlock(node, {}));
-        break;
+      }
       case "horizontalRule":
       case "pageBreak":
         out.push({ t: "break" });
         break;
     }
-  }
+  };
+  (doc.body.content ?? []).forEach(emit);
+  if (!article) dropBreakBefore(body);
   // Parágrafos vazios no fim não viram uma página a mais.
-  for (const list of [body, post])
-    while (list.length && list[list.length - 1].t === "p" && !textOf((list[list.length - 1] as { runs: Run[] }).runs).trim())
-      list.pop();
+  for (const list of [body, post]) while (isEmptyPara(list[list.length - 1])) list.pop();
   return { body, post, images };
 }
 
