@@ -80,7 +80,9 @@ The interface is in Portuguese, with light and dark themes.
 
 ## Running it
 
-There is no installer to download yet, so you build it from source. You need [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+Installers for Windows, macOS and Linux are on the [releases page](https://github.com/vitorbizarra/norma/releases/latest).
+
+To build it from source, you need [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
 
 ```sh
 git clone https://github.com/vitorbizarra/norma.git

@@ -80,7 +80,9 @@ A interface é em português, com tema claro e escuro.
 
 ## Como rodar
 
-Ainda não há instalador para baixar, então é preciso compilar. Você precisa de [Node.js](https://nodejs.org), [Rust](https://rustup.rs) e dos [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
+Os instaladores para Windows, macOS e Linux estão na [página de releases](https://github.com/vitorbizarra/norma/releases/latest).
+
+Para compilar, você precisa de [Node.js](https://nodejs.org), [Rust](https://rustup.rs) e dos [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
 
 ```sh
 git clone https://github.com/vitorbizarra/norma.git
