@@ -1,3 +1,4 @@
+mod lookup;
 mod typeset;
 mod updater;
 
@@ -145,6 +146,8 @@ pub fn run() {
             export_pdf,
             write_file,
             write_text,
+            lookup::lookup_doi,
+            lookup::lookup_isbn,
             updater::updates_available,
             updater::check_update,
             updater::download_update,

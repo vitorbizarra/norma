@@ -16,7 +16,8 @@ const PARTICLES = /^(?:d[aeo]s?|e)$/i;
 /** Indicação de parentesco faz parte do sobrenome: SILVA NETO, João. */
 const KINSHIP = /^(?:filho|neto|sobrinho|j[uú]nior|jr\.?)$/i;
 
-function person(last: string, first: string): Person {
+/** Sobrenome e prenome já separados, com as partículas no lugar. */
+export function givenName(last: string, first: string): Person {
   const words = last.split(" ").filter(Boolean);
   const particles: string[] = [];
   while (words.length > 1 && PARTICLES.test(words[0])) particles.push(words.shift()!.toLowerCase());
@@ -27,8 +28,8 @@ function person(last: string, first: string): Person {
 export function parseName(name: string): Person {
   const s = squash(name);
   const parts = s.split(",").map((p) => p.trim());
-  if (parts.length > 2) return person(`${parts[0]} ${parts[1]}`, parts.slice(2).join(", "));
-  if (parts.length === 2) return KINSHIP.test(parts[1]) ? { last: s.replace(",", ""), first: "" } : person(parts[0], parts[1]);
+  if (parts.length > 2) return givenName(`${parts[0]} ${parts[1]}`, parts.slice(2).join(", "));
+  if (parts.length === 2) return KINSHIP.test(parts[1]) ? { last: s.replace(",", ""), first: "" } : givenName(parts[0], parts[1]);
   const words = s.split(" ");
   let at = words.length - 1;
   if (at > 1 && KINSHIP.test(words[at])) at--;

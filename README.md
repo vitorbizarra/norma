@@ -49,6 +49,7 @@ This is the PDF Norma produces:
 **Citations and references**
 - Forms for books, chapters, journal articles, theses and web pages, plus free text for anything else.
 - BibTeX and RIS import, from a file or pasted text. You check the list first, and duplicates are pointed out.
+- Fill in a reference from its DOI or ISBN, then review it before saving.
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
@@ -80,6 +81,7 @@ The interface is in Portuguese, with light and dark themes.
 - DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
 - So far, Norma has been tested only on Windows 10.
 - When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off in the version button at the bottom of the side menu.
+- The DOI and ISBN lookup only runs when you click "Buscar". Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
 - Version 0.1.0 has no updater: install the next version by hand, and the following ones will come through the app.
 
 ## Running it
@@ -123,6 +125,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/editor/` | The editor and its blocks: citations, footnotes, figures, tables |
 | `src/abnt/` | Templates, references and citations |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
+| `src-tauri/src/lookup.rs` | Queries the DOI and ISBN services |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
 | `src/export/docx.ts` | Writes the DOCX |
 | `src/backup.ts` | Writes and checks the `.norma` backup |

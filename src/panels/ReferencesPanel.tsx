@@ -1,8 +1,11 @@
-import { Download, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { Download, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { disambiguate, emptyReference, formatReference, REF_TYPES, sortReferences } from "../abnt/references";
 import { ImportReferencesDialog } from "../components/ImportReferencesDialog";
 import { RunsView } from "../components/RunsView";
+import { lookupWork } from "../api";
+import { parseCode, readLookup } from "../import/lookup";
+import { findDuplicates } from "../import/references";
 import type { Person, Reference, RefType } from "../types";
 
 interface Props {
@@ -104,11 +107,76 @@ function PeopleEditor({ label, people, onChange }: { label: string; people: Pers
   );
 }
 
-function ReferenceForm({ initial, onSave, onCancel }: { initial: Reference; onSave: (r: Reference) => void; onCancel: () => void }) {
+/** Preenche o formulário a partir de um DOI ou ISBN; nada é salvo sem passar por ele. */
+function CodeLookup({ existing, onFound }: { existing: Reference[]; onFound: (r: Reference) => void }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [found, setFound] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+
+  const search = async () => {
+    if (busy || !code.trim()) return;
+    setBusy(true);
+    setError("");
+    setFound("");
+    try {
+      const { kind, value } = parseCode(code);
+      const item = readLookup(await lookupWork(kind, value));
+      // O formulário foi fechado durante a busca.
+      if (!input.current) return;
+      const [{ duplicate, notes }] = findDuplicates([item], existing);
+      onFound(item.ref);
+      setFound(["Confira os dados antes de salvar", ...(duplicate ? ["esta obra já está na sua lista"] : []), ...notes].join("; ") + ".");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="lookup">
+      <label className="field-label" htmlFor="lookup-code">
+        Preencher por DOI ou ISBN
+      </label>
+      <div className="lookup-row">
+        <input
+          id="lookup-code"
+          ref={input}
+          value={code}
+          placeholder="10.1590/… ou 978-85-…"
+          spellCheck={false}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            search();
+          }}
+        />
+        <button type="button" className="btn" disabled={busy || !code.trim()} onClick={search}>
+          <Search size={15} strokeWidth={1.6} /> {busy ? "Buscando…" : "Buscar"}
+        </button>
+      </div>
+      <span className="field-hint">
+        Ao buscar, só o código sai do seu computador, com o endereço IP, como em qualquer acesso à internet. O DOI vai para o doi.org, a Crossref ou a
+        DataCite; o ISBN, para a BrasilAPI e, se ela não achar, para a Open Library.
+      </span>
+      <div aria-live="polite">
+        {error && <p className="lookup-result update-error">{error}</p>}
+        {found && <p className="lookup-result">{found}</p>}
+      </div>
+    </div>
+  );
+}
+
+function ReferenceForm({ initial, existing, onSave, onCancel }: { initial: Reference; existing: Reference[]; onSave: (r: Reference) => void; onCancel: () => void }) {
   const [r, setR] = useState(initial);
+  const isNew = !existing.some((x) => x.id === initial.id);
   const set = (patch: Partial<Reference>) => setR({ ...r, ...patch });
   return (
     <div className="ref-form">
+      {isNew && <CodeLookup existing={existing} onFound={(found) => setR({ ...found, id: initial.id })} />}
       <div className="segmented wrap" role="radiogroup" aria-label="Tipo">
         {REF_TYPES.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={r.type === t.id} className={r.type === t.id ? "is-active" : ""} onClick={() => set({ type: t.id })}>
@@ -211,7 +279,7 @@ export function ReferencesPanel({ references, cited, onChange, onNotice }: Props
           />
         )}
 
-        {editing && <ReferenceForm key={editing.id} initial={editing} onSave={save} onCancel={() => setEditing(null)} />}
+        {editing && <ReferenceForm key={editing.id} initial={editing} existing={references} onSave={save} onCancel={() => setEditing(null)} />}
 
         {sorted.length === 0 && !editing && (
           <div className="empty">
