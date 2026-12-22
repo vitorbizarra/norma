@@ -105,7 +105,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 
 ### Assistentes de IA
 
-O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io) para assistentes como o Claude. No menu lateral, abra "Assistentes de IA", ligue o acesso, marque os documentos e copie a configuração para o assistente. O Norma precisa estar aberto.
+O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io) para assistentes como o Claude. No menu lateral, abra "Assistentes de IA", escolha os documentos e clique em "Conectar ao Claude". O Claude abre e pede para instalar a extensão do Norma, sem nada para configurar. Para outros assistentes, "Usar outro assistente" tem a configuração para copiar. O Norma precisa estar aberto.
 
 | Tool | O que faz |
 |---|---|

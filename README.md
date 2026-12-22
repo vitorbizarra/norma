@@ -105,7 +105,7 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 
 ### AI assistants
 
-Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for assistants such as Claude. In the side menu, open "Assistentes de IA", turn the access on, tick the documents, and copy the configuration into your assistant. Norma has to be open.
+Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for assistants such as Claude. In the side menu, open "Assistentes de IA", choose the documents and click "Conectar ao Claude". Claude opens and asks you to install the Norma extension, with nothing to configure. For other assistants, "Usar outro assistente" has the configuration to copy. Norma has to be open.
 
 | Tool | What it does |
 |---|---|
