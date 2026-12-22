@@ -142,3 +142,7 @@ NORMA_PREVIEW_DIR=/alguma/pasta cargo test --lib
 4. O workflow de release gera os instaladores para Windows, macOS e Linux e os anexa a um rascunho de GitHub Release. Revise o rascunho e publique.
 
 O workflow para se a tag for diferente da versão do app ou se faltarem as notas.
+
+## Licença
+
+[GPL-3.0](LICENSE).
