@@ -46,7 +46,7 @@ export function DataPanel({ doc, onChange }: Props) {
       <span>
         <span className="toggle-label">
           {label}
-          {required && <span className="badge">obrigatório</span>}
+          {required && <span className="req">obrigatório</span>}
         </span>
         <span className="field-hint">{hint}</span>
       </span>
@@ -158,10 +158,7 @@ export function DataPanel({ doc, onChange }: Props) {
       <div className="panel">
         <header className="panel-head">
           <h1>Dados do trabalho</h1>
-          <p>
-            Modelo: {templateById(doc.template).name}. Estes dados montam a capa, a folha de rosto e os demais elementos
-            pré-textuais.
-          </p>
+          <p>{templateById(doc.template).name}. Estes dados formam a capa, a folha de rosto e os elementos pré-textuais.</p>
         </header>
 
         <section className="group">
@@ -215,7 +212,7 @@ export function DataPanel({ doc, onChange }: Props) {
             <input type="checkbox" checked disabled />
             <span>
               <span className="toggle-label">
-                Folha de rosto<span className="badge">obrigatório</span>
+                Folha de rosto<span className="req">obrigatório</span>
               </span>
               <span className="field-hint">Montada com os dados acima. A contagem das páginas começa aqui.</span>
             </span>

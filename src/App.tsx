@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { ChevronDown, Minus, PanelLeftOpen, Plus, X } from "lucide-react";
+import { Minus, PanelLeftOpen, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, saveDocument } from "./api";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
@@ -306,7 +306,7 @@ export default function App() {
                   <button type="button" className="icon-btn" aria-label="Diminuir zoom" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))}>
                     <Minus size={14} />
                   </button>
-                  <button type="button" className="zoom-value" onClick={() => setZoom(1)} title="Tamanho real">
+                  <button type="button" className="zoom-value" onClick={() => setZoom(1)} title="Voltar a 100%">
                     {Math.round(zoom * 100)}%
                   </button>
                   <button type="button" className="icon-btn" aria-label="Aumentar zoom" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)))}>
@@ -315,8 +315,8 @@ export default function App() {
                 </div>
               )}
               <div className="menu-wrap">
-                <button type="button" className="btn primary" onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen}>
-                  Exportar <ChevronDown size={14} />
+                <button type="button" className="btn" onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen}>
+                  Exportar
                 </button>
                 {exportOpen && (
                   <>
@@ -324,11 +324,11 @@ export default function App() {
                     <div className="menu" role="menu">
                       <button type="button" role="menuitem" onClick={() => runExport("pdf")}>
                         <strong>PDF</strong>
-                        <span>Pronto para entregar, idêntico à prévia</span>
+                        <span>Igual à prévia</span>
                       </button>
                       <button type="button" role="menuitem" onClick={() => runExport("docx")}>
-                        <strong>Word (DOCX)</strong>
-                        <span>Para revisar ou continuar no Word</span>
+                        <strong>Word (.docx)</strong>
+                        <span>Para continuar no Word</span>
                       </button>
                     </div>
                   </>
@@ -341,11 +341,11 @@ export default function App() {
         {!loaded ? null : !doc ? (
           <div className="panel-scroll">
             <div className="welcome">
-              <h1>Comece um trabalho</h1>
-              <p>Escolha um modelo. Margens, fontes, espaçamentos, numeração e sumário já seguem a ABNT.</p>
+              <h1>Novo documento</h1>
+              <p>Escolha o tipo de trabalho. A formatação segue a ABNT.</p>
               <TemplatePicker onPick={create} />
               <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
-                {importing ? "Importando…" : "Ou abra um arquivo do Word (.docx) que você já começou"}
+                {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
               </button>
             </div>
           </div>
@@ -382,7 +382,7 @@ export default function App() {
             </div>
             <TemplatePicker onPick={create} />
             <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
-              {importing ? "Importando…" : "Abrir um arquivo do Word (.docx)"}
+              {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
             </button>
           </div>
         </div>

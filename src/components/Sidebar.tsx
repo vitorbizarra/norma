@@ -1,4 +1,4 @@
-import { FileText, FolderOpen, Moon, PanelLeftClose, Plus, Sun, Trash2 } from "lucide-react";
+import { PanelLeftClose } from "lucide-react";
 import { useState } from "react";
 import { templateById } from "../abnt/templates";
 import type { DocSummary } from "../types";
@@ -32,51 +32,50 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
       <div className="sidebar-head">
         <span className="brand">Norma</span>
         <button type="button" className="icon-btn" onClick={onToggle} title="Recolher menu (Ctrl+\)" aria-label="Recolher menu">
-          <PanelLeftClose size={17} strokeWidth={1.7} />
+          <PanelLeftClose size={16} strokeWidth={1.5} />
         </button>
       </div>
 
-      <button type="button" className="new-doc" onClick={onNew}>
-        <Plus size={16} strokeWidth={1.8} /> Novo documento
-      </button>
-      <button type="button" className="open-doc" onClick={onImport} title="Abrir arquivo do Word (Ctrl+O)">
-        <FolderOpen size={15} strokeWidth={1.7} /> Abrir .docx
-      </button>
+      <div className="sidebar-actions">
+        <button type="button" className="side-link" onClick={onNew}>
+          Novo documento
+        </button>
+        <button type="button" className="side-link" onClick={onImport} title="Ctrl+O">
+          Abrir .docx…
+        </button>
+      </div>
 
-      <div className="sidebar-label">Recentes</div>
-      <nav className="doc-list">
-        {docs.length === 0 && <p className="sidebar-empty">Seus documentos aparecem aqui.</p>}
+      <nav className="doc-list" aria-label="Documentos">
+        {docs.length === 0 && <p className="sidebar-empty">Nenhum documento.</p>}
         {docs.map((d) => (
           <div key={d.id} className={`doc-item${d.id === currentId ? " is-current" : ""}`}>
             {confirming === d.id ? (
               <div className="doc-confirm">
-                <span>Excluir?</span>
-                <button type="button" className="link-btn danger" onClick={() => (onDelete(d.id), setConfirming(null))}>
-                  Excluir
-                </button>
-                <button type="button" className="link-btn" onClick={() => setConfirming(null)}>
-                  Cancelar
-                </button>
+                <span>Excluir este documento?</span>
+                <span className="doc-confirm-actions">
+                  <button type="button" className="link-btn danger" onClick={() => (onDelete(d.id), setConfirming(null))}>
+                    Excluir
+                  </button>
+                  <button type="button" className="link-btn" onClick={() => setConfirming(null)}>
+                    Cancelar
+                  </button>
+                </span>
               </div>
             ) : (
               <>
                 <button type="button" className="doc-open" onClick={() => onOpen(d.id)}>
-                  <FileText size={15} strokeWidth={1.6} className="doc-icon" />
-                  <span className="doc-text">
-                    <span className="doc-title">{d.title.trim() || "Sem título"}</span>
-                    <span className="doc-sub">
-                      {templateById(d.template).name} · {when(d.updatedAt)}
-                    </span>
+                  <span className="doc-title">{d.title.trim() || "Sem título"}</span>
+                  <span className="doc-sub">
+                    {templateById(d.template).name}, {when(d.updatedAt)}
                   </span>
                 </button>
                 <button
                   type="button"
-                  className="icon-btn doc-delete"
-                  title="Excluir"
+                  className="doc-delete"
                   aria-label={`Excluir ${d.title || "documento"}`}
                   onClick={() => setConfirming(d.id)}
                 >
-                  <Trash2 size={14} strokeWidth={1.7} />
+                  Excluir
                 </button>
               </>
             )}
@@ -85,8 +84,7 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
       </nav>
 
       <div className="sidebar-foot">
-        <button type="button" className="theme-btn" onClick={onTheme}>
-          {theme === "dark" ? <Sun size={15} strokeWidth={1.7} /> : <Moon size={15} strokeWidth={1.7} />}
+        <button type="button" className="side-link" onClick={onTheme}>
           {theme === "dark" ? "Tema claro" : "Tema escuro"}
         </button>
       </div>

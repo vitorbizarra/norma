@@ -1,4 +1,3 @@
-import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { emptyReference, formatReference, REF_TYPES, sortReferences, type Run } from "../abnt/references";
 import type { Person, Reference, RefType } from "../types";
@@ -94,13 +93,13 @@ function PeopleEditor({ label, people, onChange }: { label: string; people: Pers
             value={p.first}
             onChange={(e) => onChange(people.map((x, j) => (j === i ? { ...x, first: e.target.value } : x)))}
           />
-          <button type="button" className="icon-btn" aria-label="Remover" onClick={() => onChange(people.filter((_, j) => j !== i))}>
-            <X size={14} />
+          <button type="button" className="link-btn" onClick={() => onChange(people.filter((_, j) => j !== i))}>
+            Remover
           </button>
         </div>
       ))}
       <button type="button" className="link-btn" onClick={() => onChange([...people, { last: "", first: "" }])}>
-        <Plus size={12} /> adicionar
+        Adicionar autor
       </button>
     </div>
   );
@@ -188,8 +187,8 @@ export function ReferencesPanel({ references, onChange }: Props) {
             <p>Formatadas pela NBR 6023 e listadas em ordem alfabética no fim do trabalho.</p>
           </div>
           {!editing && (
-            <button type="button" className="btn primary" onClick={() => setEditing(emptyReference())}>
-              <Plus size={15} /> Nova referência
+            <button type="button" className="btn" onClick={() => setEditing(emptyReference())}>
+              Nova referência
             </button>
           )}
         </header>
@@ -198,8 +197,7 @@ export function ReferencesPanel({ references, onChange }: Props) {
 
         {sorted.length === 0 && !editing && (
           <div className="empty">
-            Nenhuma referência ainda. Cadastre as obras consultadas para citá-las no texto: a citação e a lista de
-            referências são montadas automaticamente.
+            Nenhuma referência. As obras cadastradas aqui podem ser citadas no texto e entram na lista ao final.
           </div>
         )}
 
@@ -210,17 +208,11 @@ export function ReferencesPanel({ references, onChange }: Props) {
                 <RunsView runs={formatReference(r)} />
               </p>
               <div className="ref-actions">
-                <button type="button" className="icon-btn" aria-label="Editar" title="Editar" onClick={() => setEditing(r)}>
-                  <Pencil size={14} />
+                <button type="button" className="link-btn" onClick={() => setEditing(r)}>
+                  Editar
                 </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label="Excluir"
-                  title="Excluir"
-                  onClick={() => onChange(references.filter((x) => x.id !== r.id))}
-                >
-                  <Trash2 size={14} />
+                <button type="button" className="link-btn" onClick={() => onChange(references.filter((x) => x.id !== r.id))}>
+                  Excluir
                 </button>
               </div>
             </li>
