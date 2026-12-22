@@ -1,14 +1,15 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
+import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, inTauri, listDocuments, loadDocument, onAppClose, saveDocument, saveVersion } from "./api";
 import { anchorLabels, numberItems } from "./abnt/numbering";
 import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { CrossrefDialog } from "./components/CrossrefDialog";
+import { HistoryDialog } from "./components/HistoryDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
 import { NewerFileDialog } from "./components/NewerFileDialog";
@@ -45,6 +46,9 @@ function citedRefs(node: JSONContent, out = new Set<string>()): Set<string> {
   return out;
 }
 
+/** Intervalo entre as versões automáticas, durante a edição. */
+const VERSION_EVERY = 10 * 60 * 1000;
+
 type CitationState = { pos: number | null; initial?: CitationValue } | null;
 type CrossrefState = { pos: number | null; target?: string } | null;
 type NoteState = { pos: number | null; text: string } | null;
@@ -72,6 +76,11 @@ export default function App() {
   const pending = useRef<NormaDoc | null>(null);
   /** Último salvamento, talvez ainda em curso. */
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
+  /** Quando cada documento ganhou a última versão no histórico, nesta sessão. */
+  const lastVersion = useRef(new Map<string, number>());
+  /** Muda ao restaurar uma versão, para o editor e os formulários recomeçarem com ela. */
+  const [restored, setRestored] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const docRef = useRef(doc);
   docRef.current = doc;
 
@@ -152,6 +161,12 @@ export default function App() {
   /** Toda alteração passa por aqui: atualiza a tela e salva logo em seguida. */
   const update = useCallback(
     (next: NormaDoc) => {
+      // O histórico guarda o documento como estava antes desta alteração.
+      const before = docRef.current;
+      if (before?.id === next.id && Date.now() - (lastVersion.current.get(next.id) ?? 0) >= VERSION_EVERY) {
+        lastVersion.current.set(next.id, Date.now());
+        saveVersion(before).catch((e) => setToast({ text: `Não foi possível guardar a versão no histórico: ${e}`, error: true }));
+      }
       const d = { ...next, updatedAt: Date.now() };
       setDoc(d);
       setDocs((list) => {
@@ -178,11 +193,29 @@ export default function App() {
     } catch (e) {
       return setToast({ text: `Não foi possível criar o documento: ${e}`, error: true });
     }
+    // O modelo em branco não precisa de versão: a primeira vem depois de alguns minutos.
+    lastVersion.current.set(d.id, Date.now());
     setDocs((list) => [{ id: d.id, title: "", template, updatedAt: d.updatedAt }, ...list]);
     setDoc(d);
     localStorage.setItem("norma.last", d.id);
     setPicking(false);
     setView("data");
+  };
+
+  const keepVersion = async (name: string) => {
+    if (!doc) return;
+    await saveVersion(doc, name);
+    lastVersion.current.set(doc.id, Date.now());
+  };
+  /** Troca o conteúdo pelo da versão. O estado atual vai antes para o histórico; se falhar, nada muda. */
+  const restoreVersion = async (old: NormaDoc) => {
+    if (!doc) return;
+    await keepVersion("");
+    update({ ...old, id: doc.id, createdAt: doc.createdAt });
+    setRestored((n) => n + 1);
+    setFind(null);
+    setHistoryOpen(false);
+    setToast({ text: "Versão restaurada. A anterior está no histórico." });
   };
 
   const remove = async (id: string) => {
@@ -299,7 +332,7 @@ export default function App() {
     }
   };
 
-  const dialogOpen = picking || !!citation || !!crossref || !!note || updatesOpen || newerFile !== null;
+  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || updatesOpen || newerFile !== null;
   const zoomView = doc && (view === "write" || view === "preview") ? view : null;
   const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
 
@@ -416,6 +449,11 @@ export default function App() {
                   </button>
                 </div>
               )}
+              {inTauri && (
+                <button type="button" className="icon-btn" title="Histórico de versões" aria-label="Histórico de versões" onClick={() => setHistoryOpen(true)}>
+                  <History size={16} strokeWidth={1.7} />
+                </button>
+              )}
               <div className="menu-wrap">
                 <button type="button" className="btn" onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen}>
                   <Download size={15} strokeWidth={1.6} /> Exportar
@@ -456,7 +494,7 @@ export default function App() {
         {/* O editor fica montado nas outras abas, para não perder o cursor nem o desfazer. */}
         {loaded && doc && (
           <Editor
-            key={doc.id}
+            key={`${doc.id}:${restored}`}
             hidden={view !== "write"}
             content={doc.body}
             settings={doc.settings}
@@ -485,7 +523,7 @@ export default function App() {
             </div>
           </div>
         ) : view === "write" ? null : view === "data" ? (
-          <DataPanel key={doc.id} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
+          <DataPanel key={`${doc.id}:${restored}`} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
         ) : view === "refs" ? (
           <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} onNotice={(text) => setToast({ text })} />
         ) : (
@@ -507,6 +545,8 @@ export default function App() {
             </button>
         </Dialog>
       )}
+
+      {historyOpen && doc && <HistoryDialog docId={doc.id} onSave={keepVersion} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />}
 
       {crossref && editor && (
         <CrossrefDialog

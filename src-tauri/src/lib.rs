@@ -1,3 +1,4 @@
+mod history;
 mod lookup;
 mod typeset;
 mod updater;
@@ -21,13 +22,18 @@ fn documents_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 /// Só aceita ids no formato UUID, para o nome do arquivo não sair da pasta.
-fn document_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+fn check_id(id: &str) -> Result<(), String> {
     let valid = !id.is_empty()
         && id.len() <= 64
         && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
     if !valid {
         return Err("Identificador de documento inválido".into());
     }
+    Ok(())
+}
+
+fn document_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    check_id(id)?;
     Ok(documents_dir(app)?.join(format!("{id}.json")))
 }
 
@@ -95,9 +101,12 @@ fn write_and_swap(path: &Path, text: &str) -> std::io::Result<()> {
         })
 }
 
+/// Apaga o documento e o histórico dele. O histórico vai antes: se falhar, o
+/// documento continua na lista, e dá para tentar de novo.
 #[tauri::command]
 fn delete_document(app: AppHandle, id: String) -> Result<(), String> {
     let path = document_path(&app, &id)?;
+    history::forget(&app, &id)?;
     if path.exists() {
         fs::remove_file(path).map_err(|e| e.to_string())?;
     }
@@ -146,6 +155,10 @@ pub fn run() {
             export_pdf,
             write_file,
             write_text,
+            history::history_list,
+            history::history_load,
+            history::history_save,
+            history::history_delete,
             lookup::lookup_doi,
             lookup::lookup_isbn,
             updater::updates_available,

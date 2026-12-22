@@ -57,7 +57,7 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
           <div key={d.id} className={`doc-item${d.id === currentId ? " is-current" : ""}`}>
             {confirming === d.id ? (
               <div className="doc-confirm">
-                <span>Excluir este documento?</span>
+                <span>Excluir este documento e o histórico dele?</span>
                 <span className="doc-confirm-actions">
                   <button type="button" className="link-btn danger" onClick={() => (onDelete(d.id), setConfirming(null))}>
                     Excluir
