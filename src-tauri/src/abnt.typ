@@ -17,13 +17,18 @@
 #let body-size = S.size * 1pt
 #let small-size = S.small * 1pt
 
-// Com as bordas da linha em ascendente/descendente, estas entrelinhas
-// reproduzem o espaçamento 1,5 e o simples do Word nas fontes Times e Arial.
-#let lead15 = 0.62em
-#let lead1 = 0.05em
+// Times New Roman e Arial têm linha simples de 1,15 em no Word. As bordas são
+// fixadas aqui (e não pelas métricas da fonte, que o Typst lê de outra tabela):
+// a linha mede 1,15 em, e a entrelinha 1,5 soma metade disso.
+#let line-top = 0.9em
+#let line-bottom = -0.25em
+#let lead1 = 0em
+#let lead15 = 0.575em
 // Uma linha em branco de espaçamento 1,5 entre dois blocos.
-#let blank15 = 2.34em
+#let blank15 = 2.3em
 
+// O topo do número fica a 2 cm da borda superior (NBR 14724).
+#let number-ascent = 1cm - 1.15 * small-size
 #let page-number = context align(right, text(size: small-size, counter(page).display()))
 
 #set document(title: M.title, author: M.author)
@@ -34,15 +39,16 @@
   footer: none,
 )
 // No artigo, a numeração aparece desde a primeira página.
-#set page(header: page-number, header-ascent: 1cm) if article
+#set page(header: page-number, header-ascent: number-ascent) if article
 #set text(
   font: fonts,
   size: body-size,
   lang: "pt",
   region: "BR",
-  top-edge: "ascender",
-  bottom-edge: "descender",
+  top-edge: line-top,
+  bottom-edge: line-bottom,
   hyphenate: false,
+  overhang: false,
 )
 #set par(
   justify: true,
@@ -405,7 +411,7 @@
 }
 
 // ------------------------------------------------- Parte textual
-#set page(header: page-number, header-ascent: 1cm) if not article
+#set page(header: page-number, header-ascent: number-ascent) if not article
 
 #if not article {
   for b in data.body { render-block(b) }

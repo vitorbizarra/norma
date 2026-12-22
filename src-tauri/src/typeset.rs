@@ -173,4 +173,23 @@ mod tests {
             }
         }
     }
+
+    /// Entrelinha 1,5 em 12 pt: 20,7 pt de uma linha à outra. Nos 24,7 cm úteis cabem 34
+    /// (a última não precisa do espaço abaixo); com entrelinha menor caberiam mais.
+    #[test]
+    fn one_and_a_half_line_spacing() {
+        let path = format!("{}/fixtures/template-tcc.json", env!("CARGO_MANIFEST_DIR"));
+        let base: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let pages = |font: &str, lines: usize| {
+            let mut doc = base.clone();
+            doc["settings"]["font"] = font.into();
+            doc["body"] = vec![serde_json::json!({ "t": "p", "runs": [{ "s": "Linha" }] }); lines].into();
+            compile_for_test(doc.to_string()).unwrap().pages().len()
+        };
+        for font in ["times", "arial"] {
+            let one = pages(font, 1);
+            assert_eq!(pages(font, 34), one, "{font}: 34 linhas cabem numa página");
+            assert_eq!(pages(font, 35), one + 1, "{font}: a 35ª linha vai para a próxima");
+        }
+    }
 }
