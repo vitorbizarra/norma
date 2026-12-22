@@ -1372,6 +1372,12 @@ input[type="checkbox"] {
   opacity: 1;
 }
 
+/* Imagens altas cabem na página, como no PDF. */
+.fig-image img {
+  max-height: 19cm;
+  object-fit: contain;
+}
+
 /* Janela estreita: abas e Exportar sempre visíveis; o título cede o espaço. */
 .tabs,
 .topbar .menu-wrap,

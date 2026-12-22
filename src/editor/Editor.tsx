@@ -147,6 +147,8 @@ function Toolbar({
       return;
     }
     if (editor.isActive("blockquote")) c.unsetBlockquote();
+    // Dentro de uma lista não cabe título: o item sai da lista antes.
+    if (id !== "p") for (let d = editor.state.selection.$from.depth; d > 0; d--) if (editor.state.selection.$from.node(d).type.name === "listItem") c.liftListItem("listItem");
     if (id === "p") c.setParagraph().run();
     else if (id === "apendice" || id === "anexo") c.setNode("heading", { level: 1, post: id }).run();
     else c.setNode("heading", { level: Number(id.slice(1)), post: null }).run();
@@ -189,9 +191,9 @@ function Toolbar({
       <span className="tool-sep" />
       {btn(false, onInsertCitation, "Inserir citação (Ctrl+Shift+C)", <Quote {...ic} />)}
       {btn(false, onInsertFootnote, "Inserir nota de rodapé (Ctrl+Alt+F)", <SquareAsterisk {...ic} />)}
-      {btn(false, () => fileInput.current?.click(), "Inserir figura", <Image {...ic} />)}
+      {btn(false, () => fileInput.current?.click(), "Inserir figura", <Image {...ic} />, s.inTable)}
       {btn(false, () => editor.chain().focus().insertTableBlock("tabela").run(), "Inserir tabela ou quadro", <Sheet {...ic} />, s.inTable)}
-      {btn(false, () => editor.chain().focus().insertPageBreak().run(), "Quebra de página (Ctrl+Enter)", <FileDown {...ic} />)}
+      {btn(false, () => editor.chain().focus().insertPageBreak().run(), "Quebra de página (Ctrl+Enter)", <FileDown {...ic} />, s.inTable)}
       {s.inTable && (
         <>
           <span className="tool-sep" />

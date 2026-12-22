@@ -130,7 +130,7 @@ function FigureView({ node, updateAttributes, deleteNode, selected }: ReactNodeV
       <div className="fig-tools" contentEditable={false}>
         <KindSelect value={a.kind} kinds={FIGURE_KINDS} onChange={(kind) => updateAttributes({ kind })} />
         <select className="fig-select" value={a.width} onChange={(e) => updateAttributes({ width: Number(e.target.value) })} aria-label="Largura">
-          {[25, 40, 50, 60, 75, 100].map((w) => (
+          {[...new Set([25, 40, 50, 60, 75, 100, Number(a.width)])].sort((x, y) => x - y).map((w) => (
             <option key={w} value={w}>
               {w}% da largura
             </option>
