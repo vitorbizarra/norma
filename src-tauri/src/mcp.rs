@@ -624,8 +624,13 @@ mod tests {
             let mut listener = channel::Listener::bind(&app).unwrap();
             assert!(channel::Listener::bind(&app).is_err(), "só um atende");
             let server = async {
-                let mut stream = listener.accept().await.unwrap();
-                let line = read_line(&mut stream, MAX_REQUEST).await.unwrap();
+                // No Unix, o segundo `bind` deixa uma conexão vazia, que o app também ignora.
+                let (mut stream, line) = loop {
+                    let mut stream = listener.accept().await.unwrap();
+                    if let Ok(line) = read_line(&mut stream, MAX_REQUEST).await {
+                        break (stream, line);
+                    }
+                };
                 let call: Call = serde_json::from_str(&line).unwrap();
                 let reply = Reply::error(call.args["texto"].as_str().unwrap());
                 let text = serde_json::to_string(&reply).unwrap() + "\n";
