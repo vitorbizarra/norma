@@ -1,26 +1,16 @@
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Download, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { disambiguate, emptyReference, formatReference, REF_TYPES, sortReferences, type Run } from "../abnt/references";
+import { disambiguate, emptyReference, formatReference, REF_TYPES, sortReferences } from "../abnt/references";
+import { ImportReferencesDialog } from "../components/ImportReferencesDialog";
+import { RunsView } from "../components/RunsView";
 import type { Person, Reference, RefType } from "../types";
-
-export function RunsView({ runs }: { runs: Run[] }) {
-  return (
-    <>
-      {runs.map((r, i) => {
-        let node: React.ReactNode = r.s;
-        if (r.b) node = <strong>{node}</strong>;
-        if (r.i) node = <em>{node}</em>;
-        return <span key={i}>{node}</span>;
-      })}
-    </>
-  );
-}
 
 interface Props {
   references: Reference[];
   /** Ids das referências citadas no texto. */
   cited: Set<string>;
   onChange: (refs: Reference[]) => void;
+  onNotice: (text: string) => void;
 }
 
 type FieldKey = keyof Omit<Reference, "id" | "type" | "authors" | "editors">;
@@ -33,6 +23,7 @@ const FIELDS: Record<RefType, [FieldKey, string, string?][]> = {
     ["city", "Local", "São Paulo"],
     ["publisher", "Editora"],
     ["year", "Ano"],
+    ["doi", "DOI"],
     ["url", "Disponível em (se on-line)"],
     ["accessed", "Acesso em"],
   ],
@@ -44,6 +35,9 @@ const FIELDS: Record<RefType, [FieldKey, string, string?][]> = {
     ["publisher", "Editora"],
     ["year", "Ano"],
     ["pages", "Páginas", "15-32"],
+    ["doi", "DOI"],
+    ["url", "Disponível em"],
+    ["accessed", "Acesso em"],
   ],
   artigo: [
     ["title", "Título do artigo"],
@@ -174,9 +168,10 @@ function ReferenceForm({ initial, onSave, onCancel }: { initial: Reference; onSa
   );
 }
 
-export function ReferencesPanel({ references, cited, onChange }: Props) {
+export function ReferencesPanel({ references, cited, onChange, onNotice }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editing, setEditing] = useState<Reference | null>(null);
+  const [importing, setImporting] = useState(false);
   const save = (r: Reference) => {
     const exists = references.some((x) => x.id === r.id);
     onChange(exists ? references.map((x) => (x.id === r.id ? r : x)) : [...references, r]);
@@ -193,11 +188,28 @@ export function ReferencesPanel({ references, cited, onChange }: Props) {
             <p>Formatadas pela NBR 6023 e listadas em ordem alfabética no fim do trabalho.</p>
           </div>
           {!editing && (
-            <button type="button" className="btn" onClick={() => setEditing(emptyReference())}>
-              <Plus size={15} strokeWidth={1.6} /> Nova referência
-            </button>
+            <div className="head-actions">
+              <button type="button" className="btn" onClick={() => setImporting(true)}>
+                <Download size={15} strokeWidth={1.6} /> Importar
+              </button>
+              <button type="button" className="btn" onClick={() => setEditing(emptyReference())}>
+                <Plus size={15} strokeWidth={1.6} /> Nova referência
+              </button>
+            </div>
           )}
         </header>
+
+        {importing && (
+          <ImportReferencesDialog
+            references={references}
+            onImport={(refs) => {
+              onChange([...references, ...refs]);
+              setImporting(false);
+              onNotice(refs.length === 1 ? "1 referência importada." : `${refs.length} referências importadas.`);
+            }}
+            onClose={() => setImporting(false)}
+          />
+        )}
 
         {editing && <ReferenceForm key={editing.id} initial={editing} onSave={save} onCancel={() => setEditing(null)} />}
 
