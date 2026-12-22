@@ -105,7 +105,7 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 
 ### AI assistants
 
-Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for assistants such as Claude. In the side menu, open "Assistentes de IA", choose the documents and click "Conectar ao Claude". Claude opens and asks you to install the Norma extension, with nothing to configure. For other assistants, "Usar outro assistente" has the configuration to copy. Norma has to be open.
+Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for AI assistants. In the side menu, open "Assistentes de IA", choose the documents and pick your assistant. Claude, LM Studio, VS Code and Cursor connect with one click. The ChatGPT desktop app, Gemini CLI, Claude Code, Codex and other programs that accept local servers have the steps and the values to copy. Assistants that only accept servers on the internet, such as the ChatGPT and Gemini websites, cannot reach Norma. Norma has to be open.
 
 | Tool | What it does |
 |---|---|
@@ -168,6 +168,8 @@ The layout tests compile sample documents. Set `NORMA_PREVIEW_DIR` to an existin
 cd src-tauri
 NORMA_PREVIEW_DIR=/some/folder cargo test --lib
 ```
+
+If an assistant is connected to the development build, close the assistant before you compile again. On Windows, it keeps `target/debug/norma.exe` in use.
 
 `python docs/assets/build.py` regenerates the banner, the page strip and the diagram in this README.
 

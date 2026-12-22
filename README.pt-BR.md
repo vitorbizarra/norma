@@ -105,7 +105,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 
 ### Assistentes de IA
 
-O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io) para assistentes como o Claude. No menu lateral, abra "Assistentes de IA", escolha os documentos e clique em "Conectar ao Claude". O Claude abre e pede para instalar a extensão do Norma, sem nada para configurar. Para outros assistentes, "Usar outro assistente" tem a configuração para copiar. O Norma precisa estar aberto.
+O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io) para assistentes de IA. No menu lateral, abra "Assistentes de IA", escolha os documentos e o assistente que você usa. Claude, LM Studio, VS Code e Cursor conectam com um clique. O ChatGPT para computador, o Gemini CLI, o Claude Code, o Codex e outros programas que aceitam servidores locais têm o passo a passo e os valores para copiar. Assistentes que só aceitam servidores na internet, como os sites do ChatGPT e do Gemini, não alcançam o Norma. O Norma precisa estar aberto.
 
 | Tool | O que faz |
 |---|---|
@@ -168,6 +168,8 @@ Os testes de diagramação compilam documentos de exemplo. Defina `NORMA_PREVIEW
 cd src-tauri
 NORMA_PREVIEW_DIR=/alguma/pasta cargo test --lib
 ```
+
+Se um assistente estiver conectado à versão de desenvolvimento, feche-o antes de compilar de novo. No Windows, ele mantém o `target/debug/norma.exe` em uso.
 
 `python docs/assets/build.py` gera de novo o banner, a faixa de páginas e o diagrama deste README.
 
