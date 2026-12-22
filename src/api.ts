@@ -51,6 +51,23 @@ export async function deleteDocument(id: string): Promise<void> {
   localStorage.setItem(LS, JSON.stringify(all));
 }
 
+export interface Version {
+  /** Momento em que foi guardada, em ms. */
+  id: number;
+  /** Vazio nas automáticas. */
+  name: string;
+  updatedAt: number;
+}
+
+/** O histórico de versões só existe no aplicativo. */
+export const listVersions = async (id: string) => (inTauri ? invoke<Version[]>("history_list", { id }) : []);
+export const loadVersion = (id: string, version: number) => invoke<NormaDoc>("history_load", { id, version });
+export const deleteVersion = (id: string, version: number) => invoke<void>("history_delete", { id, version });
+/** Guarda o documento como está; sem mudanças desde a última versão, não repete. */
+export const saveVersion = async (doc: NormaDoc, name = "") => {
+  if (inTauri) await invoke("history_save", { id: doc.id, doc, name, offset: -new Date().getTimezoneOffset() });
+};
+
 export async function renderPages(model: ExportModel): Promise<string[]> {
   if (!inTauri) throw new Error("A prévia paginada só funciona no aplicativo.");
   return invoke<string[]>("render_pages", { model: JSON.stringify(model) });
