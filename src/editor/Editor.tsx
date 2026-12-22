@@ -13,6 +13,7 @@ import {
   Quote,
   Redo2,
   Rows2,
+  Search as SearchIcon,
   Columns2,
   Sheet,
   Subscript as SubIcon,
@@ -22,8 +23,10 @@ import {
   SquareAsterisk,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { FindBar, type FindRequest } from "../components/FindBar";
 import type { Settings } from "../types";
 import { documentExtensions } from "./schema";
+import { Search } from "./search";
 
 const STYLES = [
   { id: "p", label: "Texto" },
@@ -49,12 +52,17 @@ interface Props {
   onInsertCitation: () => void;
   onInsertFootnote: () => void;
   onError: (message: string) => void;
+  /** Barra de localizar e substituir; null quando fechada. */
+  find: FindRequest | null;
+  onFind: () => void;
+  onFindClose: () => void;
 }
 
-export function Editor({ hidden, content, settings, zoom, article, onChange, onEditor, onInsertCitation, onInsertFootnote, onError }: Props) {
+export function Editor({ hidden, content, settings, zoom, article, onChange, onEditor, onInsertCitation, onInsertFootnote, onError, find, onFind, onFindClose }: Props) {
   const editor = useEditor({
     extensions: [
       ...documentExtensions(),
+      Search,
       Placeholder.configure({
         placeholder: ({ node }) => (node.type.name === "heading" ? "Título da seção" : ""),
       }),
@@ -71,7 +79,8 @@ export function Editor({ hidden, content, settings, zoom, article, onChange, onE
 
   return (
     <div className="editor-area" style={hidden ? { display: "none" } : undefined}>
-      <Toolbar editor={editor} onInsertCitation={onInsertCitation} onInsertFootnote={onInsertFootnote} onError={onError} />
+      <Toolbar editor={editor} onInsertCitation={onInsertCitation} onInsertFootnote={onInsertFootnote} onError={onError} onFind={onFind} />
+      {find && <FindBar editor={editor} request={find} onClose={onFindClose} />}
       <div className="sheet-scroll">
         <div
           className={`sheet font-${settings.font}${article ? " is-article" : ""}`}
@@ -112,11 +121,13 @@ function Toolbar({
   onInsertCitation,
   onInsertFootnote,
   onError,
+  onFind,
 }: {
   editor: TEditor;
   onInsertCitation: () => void;
   onInsertFootnote: () => void;
   onError: (message: string) => void;
+  onFind: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const s = useEditorState({
@@ -204,6 +215,7 @@ function Toolbar({
         </>
       )}
       <span className="tool-spacer" />
+      {btn(false, onFind, "Localizar e substituir (Ctrl+F)", <SearchIcon {...ic} />)}
       {btn(false, () => editor.chain().focus().undo().run(), "Desfazer (Ctrl+Z)", <Undo2 {...ic} />, !s.canUndo)}
       {btn(false, () => editor.chain().focus().redo().run(), "Refazer (Ctrl+Shift+Z)", <Redo2 {...ic} />, !s.canRedo)}
       <input

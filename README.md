@@ -42,6 +42,7 @@ This is the PDF Norma produces:
 - Five section levels (NBR 6024), long quotations, footnotes, lists, appendices and annexes.
 - Figures, charts, photos, maps, diagrams, flowcharts, tables and *quadros* (text tables), each kind with its own numbering, caption and source.
 - The choices ABNT tolerates: Times New Roman or Arial, 12 or 11 pt text, and the 2023 or 2002 citation style.
+- Find and replace in the text, footnotes, captions and sources.
 
 **Citations and references**
 - Forms for books, chapters, journal articles, theses and web pages, plus free text for anything else.
@@ -91,6 +92,7 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 
 | Keys | Action |
 |---|---|
+| `Ctrl+F` / `Ctrl+H` | Find / find and replace |
 | `Ctrl+Shift+C` | Insert a citation |
 | `Ctrl+Alt+F` | Insert a footnote |
 | `Ctrl+Enter` | Page break |
