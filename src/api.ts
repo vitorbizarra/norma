@@ -1,11 +1,21 @@
 // Ponte com o Rust. Fora do Tauri (vite no navegador, para desenvolver a
 // interface) os documentos ficam no localStorage e a prévia não existe.
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { save } from "@tauri-apps/plugin-dialog";
 import type { DocSummary, NormaDoc } from "./types";
 import type { ExportModel } from "./export/model";
 
 export const inTauri = "__TAURI_INTERNALS__" in window;
+
+/** Roda `before` e espera terminar antes de a janela fechar. */
+export function onAppClose(before: () => Promise<void>): () => void {
+  if (!inTauri) return () => {};
+  const off = getCurrentWindow().onCloseRequested(async () => {
+    await before();
+  });
+  return () => void off.then((f) => f());
+}
 
 const LS = "norma.docs";
 const lsAll = (): Record<string, NormaDoc> => JSON.parse(localStorage.getItem(LS) ?? "{}");

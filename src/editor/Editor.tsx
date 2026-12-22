@@ -38,6 +38,8 @@ const STYLES = [
 ];
 
 interface Props {
+  /** Outra aba está aberta: o editor continua montado, sem aparecer. */
+  hidden: boolean;
   content: JSONContent;
   settings: Settings;
   zoom: number;
@@ -49,7 +51,7 @@ interface Props {
   onError: (message: string) => void;
 }
 
-export function Editor({ content, settings, zoom, article, onChange, onEditor, onInsertCitation, onInsertFootnote, onError }: Props) {
+export function Editor({ hidden, content, settings, zoom, article, onChange, onEditor, onInsertCitation, onInsertFootnote, onError }: Props) {
   const editor = useEditor({
     extensions: [
       ...documentExtensions(),
@@ -68,7 +70,7 @@ export function Editor({ content, settings, zoom, article, onChange, onEditor, o
   }, [editor, onEditor]);
 
   return (
-    <div className="editor-area">
+    <div className="editor-area" style={hidden ? { display: "none" } : undefined}>
       <Toolbar editor={editor} onInsertCitation={onInsertCitation} onInsertFootnote={onInsertFootnote} onError={onError} />
       <div className="sheet-scroll">
         <div

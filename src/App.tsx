@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
 import { Minus, PanelLeftOpen, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, saveDocument } from "./api";
+import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
 import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
@@ -54,6 +54,8 @@ export default function App() {
   const [editor, setEditor] = useState<TEditor | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const pending = useRef<NormaDoc | null>(null);
+  const docRef = useRef(doc);
+  docRef.current = doc;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -74,16 +76,25 @@ export default function App() {
     clearTimeout(saveTimer.current);
     const d = pending.current;
     pending.current = null;
-    if (d) saveDocument(d).catch((e) => setToast({ text: `Não foi possível salvar: ${e}`, error: true }));
+    return d
+      ? saveDocument(d).catch((e) => setToast({ text: `Não foi possível salvar: ${e}`, error: true }))
+      : Promise.resolve();
   }, []);
 
   useEffect(() => {
-    window.addEventListener("beforeunload", flush);
-    return () => window.removeEventListener("beforeunload", flush);
+    const onUnload = () => void flush();
+    window.addEventListener("beforeunload", onUnload);
+    // Fechar a janela espera o último salvamento terminar.
+    const off = onAppClose(flush);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      off();
+    };
   }, [flush]);
 
   const open = useCallback(
     async (id: string) => {
+      if (docRef.current?.id === id) return;
       flush();
       try {
         setDoc(normalizeDoc(await loadDocument(id)));
@@ -123,8 +134,6 @@ export default function App() {
     [flush],
   );
 
-  const docRef = useRef(doc);
-  docRef.current = doc;
   const onBodyChange = useCallback(
     (body: JSONContent) => docRef.current && update({ ...docRef.current, body }),
     [update],
@@ -133,7 +142,11 @@ export default function App() {
   const create = async (template: TemplateId) => {
     flush();
     const d = newDocument(template);
-    await saveDocument(d);
+    try {
+      await saveDocument(d);
+    } catch (e) {
+      return setToast({ text: `Não foi possível criar o documento: ${e}`, error: true });
+    }
     setDocs((list) => [{ id: d.id, title: "", template, updatedAt: d.updatedAt }, ...list]);
     setDoc(d);
     localStorage.setItem("norma.last", d.id);
@@ -142,11 +155,13 @@ export default function App() {
   };
 
   const remove = async (id: string) => {
-    if (doc?.id === id) {
-      pending.current = null;
-      setDoc(null);
+    if (pending.current?.id === id) pending.current = null;
+    try {
+      await deleteDocument(id);
+    } catch (e) {
+      return setToast({ text: `Não foi possível excluir: ${e}`, error: true });
     }
-    await deleteDocument(id);
+    if (docRef.current?.id === id) setDoc(null);
     setDocs((list) => list.filter((d) => d.id !== id));
   };
 
@@ -339,6 +354,22 @@ export default function App() {
           )}
         </header>
 
+        {/* O editor fica montado nas outras abas, para não perder o cursor nem o desfazer. */}
+        {loaded && doc && (
+          <Editor
+            key={doc.id}
+            hidden={view !== "write"}
+            content={doc.body}
+            settings={doc.settings}
+            zoom={zoom}
+            article={isArticle(doc)}
+            onChange={onBodyChange}
+            onEditor={setEditor}
+            onInsertCitation={openCitation}
+            onInsertFootnote={openNote}
+            onError={(text) => setToast({ text, error: true })}
+          />
+        )}
         {!loaded ? null : !doc ? (
           <div className="panel-scroll">
             <div className="welcome">
@@ -350,20 +381,7 @@ export default function App() {
               </button>
             </div>
           </div>
-        ) : view === "write" ? (
-          <Editor
-            key={doc.id}
-            content={doc.body}
-            settings={doc.settings}
-            zoom={zoom}
-            article={isArticle(doc)}
-            onChange={onBodyChange}
-            onEditor={setEditor}
-            onInsertCitation={openCitation}
-            onInsertFootnote={openNote}
-            onError={(text) => setToast({ text, error: true })}
-          />
-        ) : view === "data" ? (
+        ) : view === "write" ? null : view === "data" ? (
           <DataPanel doc={doc} onChange={update} />
         ) : view === "refs" ? (
           <ReferencesPanel references={doc.references} onChange={(references) => update({ ...doc, references })} />
