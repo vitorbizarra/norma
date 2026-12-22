@@ -2,18 +2,20 @@
 // e o DOCX: blocos simples com trechos formatados.
 import type { JSONContent } from "@tiptap/core";
 import { kindById, LIST_ORDER } from "../abnt/illustrations";
+import { anchorLabels, headingLevel, MISSING_TARGET, numberItems, postKind } from "../abnt/numbering";
 import { disambiguate, formatCitation, formatReference, sortReferences, type Run } from "../abnt/references";
 import { isArticle } from "../abnt/templates";
 import { decodeImage, type PickedImage } from "../images";
 import type { Abbreviation, NormaDoc } from "../types";
 
+/** `anchor` só existe nos blocos citados por uma referência cruzada; é a marca no PDF e o indicador no Word. */
 export type Block =
-  | { t: "h"; level: number; number: string; runs: Run[]; post?: "apendice" | "anexo" }
+  | { t: "h"; level: number; number: string; runs: Run[]; post?: "apendice" | "anexo"; anchor?: string }
   | { t: "p"; runs: Run[] }
   | { t: "quote"; paras: Run[][] }
   | { t: "list"; items: ListItem[] }
-  | { t: "figure"; kind: string; label: string; img: string; width: number; natW: number; natH: number; caption: Run[]; source: Run[] }
-  | { t: "table"; kind: string; label: string; header: boolean; rows: Cell[][]; caption: Run[]; source: Run[] }
+  | { t: "figure"; kind: string; label: string; img: string; width: number; natW: number; natH: number; caption: Run[]; source: Run[]; anchor?: string }
+  | { t: "table"; kind: string; label: string; header: boolean; rows: Cell[][]; caption: Run[]; source: Run[]; anchor?: string }
   | { t: "break" };
 
 /** Item de lista já com o marcador; vazio nos parágrafos que continuam o item. */
@@ -85,9 +87,14 @@ const paras = (s: string): Run[][] =>
     .filter(Boolean)
     .map((p) => [{ s: p }]);
 const textRuns = (s: string): Run[] => (s.trim() ? [{ s: s.trim() }] : []);
-const letter = (n: number) => (n < 26 ? String.fromCharCode(65 + n) : `${String.fromCharCode(65 + Math.floor(n / 26) - 1)}${String.fromCharCode(65 + (n % 26))}`);
 
-function inlineRuns(nodes: JSONContent[] | undefined, doc: NormaDoc): Run[] {
+/** Referências cruzadas: o texto de cada identificador e a marca do bloco na exportação. */
+interface Targets {
+  labels: Record<string, string>;
+  marks: Record<string, string>;
+}
+
+function inlineRuns(nodes: JSONContent[] | undefined, doc: NormaDoc, targets: Targets): Run[] {
   const runs: Run[] = [];
   for (const n of nodes ?? []) {
     if (n.type === "text") {
@@ -108,6 +115,11 @@ function inlineRuns(nodes: JSONContent[] | undefined, doc: NormaDoc): Run[] {
     } else if (n.type === "footnote") {
       const text = String(n.attrs?.text ?? "").trim();
       if (text) runs.push({ s: "", fn: text });
+    } else if (n.type === "crossref") {
+      const target = String(n.attrs?.target ?? "");
+      const label = targets.labels[target];
+      if (label) targets.marks[target] ??= `_Ref${Object.keys(targets.marks).length + 1}`;
+      runs.push(label ? { s: label, ref: targets.marks[target] } : { s: MISSING_TARGET });
     }
   }
   return runs;
@@ -134,8 +146,22 @@ function buildBlocks(doc: NormaDoc): Built {
   const body: Block[] = [];
   const post: Block[] = [];
   const images: Record<string, string> = {};
-  const counters = [0, 0, 0, 0, 0];
-  const postCount = { apendice: 0, anexo: 0 };
+  const items = numberItems(doc.body);
+  const numbers = new Map(items.map((i) => [i.node, i.label]));
+  const targets: Targets = { labels: anchorLabels(items), marks: {} };
+  const inline = (nodes: JSONContent[] | undefined) => inlineRuns(nodes, doc, targets);
+  /** Blocos com identificador; a marca só entra no fim, quando se sabe quem é citado. */
+  const anchored: [Extract<Block, { anchor?: string }>, string][] = [];
+  const claimed = new Set<string>();
+  const anchorTo = (block: Extract<Block, { anchor?: string }>, node: JSONContent) => {
+    const id = node.attrs?.anchor;
+    // Um identificador repetido marca só o primeiro bloco: dois iguais impediriam o PDF.
+    if (typeof id === "string" && id && numbers.get(node) && !claimed.has(id)) {
+      claimed.add(id);
+      anchored.push([block, id]);
+    }
+    return block;
+  };
   let out = body;
   const article = isArticle(doc);
 
@@ -145,14 +171,14 @@ function buildBlocks(doc: NormaDoc): Built {
       if (n.type === "bulletList" || n.type === "orderedList")
         return listItems(n).map((it) => [{ s: `${"  ".repeat(it.level)}${it.marker ? `${it.marker} ` : ""}` }, ...it.runs]);
       if (n.type === "blockquote") return cellLines(n.content);
-      return n.type === "paragraph" || n.type === "heading" ? [inlineRuns(n.content, doc)] : [];
+      return n.type === "paragraph" || n.type === "heading" ? [inline(n.content)] : [];
     });
   const cellOf = (cell: JSONContent): Cell => ({
     runs: cellLines(cell.content).flatMap((l, i) => (i > 0 ? [{ s: "", br: true }, ...l] : l)),
     cols: Math.max(1, Number(cell.attrs?.colspan) || 1),
     rows: Math.max(1, Number(cell.attrs?.rowspan) || 1),
   });
-  const tableBlock = (table: JSONContent | undefined, attrs: Record<string, string>): Block => {
+  const tableBlock = (table: JSONContent | undefined, attrs: Record<string, string>): Extract<Block, { t: "table" }> => {
     const rows = (table?.content ?? []).map((row) => (row.content ?? []).map(cellOf));
     const first = table?.content?.[0]?.content ?? [];
     const kind = attrs.kind === "quadro" ? "quadro" : "tabela";
@@ -173,7 +199,7 @@ function buildBlocks(doc: NormaDoc): Built {
       let marker = list.type === "orderedList" ? `${start + i}.` : "•";
       for (const child of li.content ?? []) {
         if (child.type === "paragraph") {
-          items.push({ runs: inlineRuns(child.content, doc), level, marker });
+          items.push({ runs: inline(child.content), level, marker });
           marker = "";
         } else if (child.type === "bulletList" || child.type === "orderedList") {
           items.push(...listItems(child, level + 1, onBlock));
@@ -193,17 +219,16 @@ function buildBlocks(doc: NormaDoc): Built {
   const emit = (node: JSONContent) => {
     switch (node.type) {
       case "heading": {
-        const level = Math.min(5, Math.max(1, Number(node.attrs?.level ?? 1)));
-        let runs = inlineRuns(node.content, doc);
-        const postKind = level === 1 ? (node.attrs?.post as "apendice" | "anexo" | null) : null;
-        if (postKind === "apendice" || postKind === "anexo") {
+        const level = headingLevel(node);
+        let runs = inline(node.content);
+        const kind = postKind(node);
+        if (kind) {
           // A partir do primeiro apêndice ou anexo, tudo vai depois das referências.
           out = post;
           if (!article) dropBreakBefore(out);
-          const n = postCount[postKind]++;
-          const label = `${postKind === "apendice" ? "APÊNDICE" : "ANEXO"} ${letter(n)}`;
+          const label = upper(numbers.get(node) ?? "");
           const title = runs.map((r) => ({ ...r, s: upper(r.s) }));
-          out.push({ t: "h", level: 1, number: "", post: postKind, runs: textOf(title).trim() ? [{ s: `${label} – ` }, ...title] : [{ s: label }] });
+          out.push(anchorTo({ t: "h", level: 1, number: "", post: kind, runs: textOf(title).trim() ? [{ s: label }, { s: " – " }, ...title] : [{ s: label }] }, node));
           break;
         }
         if (!textOf(runs).trim()) break;
@@ -215,13 +240,11 @@ function buildBlocks(doc: NormaDoc): Built {
           out.push({ t: "h", level, number: "", post: "apendice", runs });
           break;
         }
-        counters[level - 1]++;
-        for (let i = level; i < 5; i++) counters[i] = 0;
-        out.push({ t: "h", level, number: counters.slice(0, level).join("."), runs });
+        out.push(anchorTo({ t: "h", level, number: numbers.get(node) ?? "", runs }, node));
         break;
       }
       case "paragraph":
-        out.push({ t: "p", runs: inlineRuns(node.content, doc) });
+        out.push({ t: "p", runs: inline(node.content) });
         break;
       case "blockquote": {
         // Só parágrafos seguem recuados; o resto (lista, figura…) sai como bloco próprio.
@@ -231,7 +254,7 @@ function buildBlocks(doc: NormaDoc): Built {
           quote = [];
         };
         for (const c of node.content ?? []) {
-          if (c.type === "paragraph") quote.push(inlineRuns(c.content, doc));
+          if (c.type === "paragraph") quote.push(inline(c.content));
           else {
             flush();
             emit(c);
@@ -255,7 +278,7 @@ function buildBlocks(doc: NormaDoc): Built {
         images[name] = image.b64;
         const natW = Number(a.natW) || 0;
         const natH = Number(a.natH) || 0;
-        out.push({
+        const figure: Extract<Block, { t: "figure" }> = {
           t: "figure",
           kind: kindById(a.kind ?? "figura").id,
           label: kindById(a.kind ?? "figura").label,
@@ -265,13 +288,14 @@ function buildBlocks(doc: NormaDoc): Built {
           natH,
           caption: textRuns(a.caption ?? ""),
           source: textRuns(a.source ?? ""),
-        });
+        };
+        out.push(anchorTo(figure, node));
         break;
       }
       case "tableBlock":
       case "table": {
         const table = node.type === "table" ? node : node.content?.[0];
-        out.push(tableBlock(table, node.type === "table" ? {} : ((node.attrs ?? {}) as Record<string, string>)));
+        out.push(anchorTo(tableBlock(table, node.type === "table" ? {} : ((node.attrs ?? {}) as Record<string, string>)), node));
         // Ilustrações dentro de células saem logo depois da tabela.
         const figures = (n: JSONContent): JSONContent[] => (n.type === "figure" ? [n] : (n.content ?? []).flatMap(figures));
         figures(table ?? {}).forEach(emit);
@@ -284,6 +308,7 @@ function buildBlocks(doc: NormaDoc): Built {
     }
   };
   (doc.body.content ?? []).forEach(emit);
+  for (const [block, id] of anchored) if (targets.marks[id]) block.anchor = targets.marks[id];
   if (!article) dropBreakBefore(body);
   // Parágrafos vazios no fim não viram uma página a mais.
   for (const list of [body, post]) while (isEmptyPara(list[list.length - 1])) list.pop();

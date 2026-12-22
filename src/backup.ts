@@ -1,6 +1,6 @@
 // Backup em arquivo (.norma): um JSON com o documento inteiro, imagens e
 // referências incluídas. Ao abrir, tudo é conferido antes de virar documento.
-import { getSchema } from "@tiptap/core";
+import { getSchema, type JSONContent } from "@tiptap/core";
 import { emptyReference, REF_TYPES } from "./abnt/references";
 import { emptyMeta, normalizeDoc, TEMPLATES } from "./abnt/templates";
 import { documentExtensions } from "./editor/schema";
@@ -11,7 +11,13 @@ const TYPE = "norma-document";
  * Versão do formato. Aumente sempre que o documento ganhar algo que uma versão
  * anterior do Norma perderia ao abrir: campo, bloco ou atributo novo.
  */
-const FORMAT = 1;
+const FORMAT = 2;
+
+/**
+ * Menor versão que lê o documento sem perda: as referências cruzadas chegaram na
+ * 2, e quem não as usa continua com arquivos que o Norma 0.3 abre.
+ */
+const formatOf = (node: JSONContent): number => (node.type === "crossref" ? 2 : Math.max(1, ...(node.content ?? []).map(formatOf)));
 
 /** O arquivo veio de uma versão mais nova do Norma: abrir perderia conteúdo. */
 export class NewerBackupError extends Error {
@@ -21,7 +27,7 @@ export class NewerBackupError extends Error {
 }
 
 export function serializeBackup(doc: NormaDoc, app: string): string {
-  const text = JSON.stringify({ type: TYPE, format: FORMAT, app, doc });
+  const text = JSON.stringify({ type: TYPE, format: formatOf(doc.body), app, doc });
   // Um backup que não abre não serve: confere agora, enquanto o original existe.
   try {
     parseBackup(text);
@@ -83,6 +89,7 @@ function checkBody(body: unknown) {
       // Um número que não pôde ser lido é salvo como null.
       if (typeof spec.default === "number" && typeof v !== "number" && v !== null) throw invalid(`texto: ${node.type.name}`);
     }
+    if (node.attrs.anchor != null && typeof node.attrs.anchor !== "string") throw invalid(`texto: ${node.type.name}`);
     if (node.type.name === "figure") checkImage(node.attrs.src, "imagem");
   });
 }

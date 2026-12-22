@@ -21,6 +21,7 @@ import {
   Underline,
   Undo2,
   SquareAsterisk,
+  Link2,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { FindBar, type FindRequest } from "../components/FindBar";
@@ -52,6 +53,7 @@ interface Props {
   onEditor: (editor: TEditor | null) => void;
   onInsertCitation: () => void;
   onInsertFootnote: () => void;
+  onInsertCrossref: () => void;
   onError: (message: string) => void;
   /** Barra de localizar e substituir; null quando fechada. */
   find: FindRequest | null;
@@ -59,7 +61,7 @@ interface Props {
   onFindClose: () => void;
 }
 
-export function Editor({ hidden, content, settings, zoom, article, onChange, onEditor, onInsertCitation, onInsertFootnote, onError, find, onFind, onFindClose }: Props) {
+export function Editor({ hidden, content, settings, zoom, article, onChange, onEditor, onInsertCitation, onInsertFootnote, onInsertCrossref, onError, find, onFind, onFindClose }: Props) {
   const editor = useEditor({
     extensions: [
       ...documentExtensions(),
@@ -80,7 +82,7 @@ export function Editor({ hidden, content, settings, zoom, article, onChange, onE
 
   return (
     <div className="editor-area" style={hidden ? { display: "none" } : undefined}>
-      <Toolbar editor={editor} onInsertCitation={onInsertCitation} onInsertFootnote={onInsertFootnote} onError={onError} onFind={onFind} />
+      <Toolbar editor={editor} onInsertCitation={onInsertCitation} onInsertFootnote={onInsertFootnote} onInsertCrossref={onInsertCrossref} onError={onError} onFind={onFind} />
       {find && <FindBar editor={editor} request={find} onClose={onFindClose} />}
       <div className="sheet-scroll">
         <div
@@ -105,12 +107,14 @@ function Toolbar({
   editor,
   onInsertCitation,
   onInsertFootnote,
+  onInsertCrossref,
   onError,
   onFind,
 }: {
   editor: TEditor;
   onInsertCitation: () => void;
   onInsertFootnote: () => void;
+  onInsertCrossref: () => void;
   onError: (message: string) => void;
   onFind: () => void;
 }) {
@@ -187,6 +191,7 @@ function Toolbar({
       <span className="tool-sep" />
       {btn(false, onInsertCitation, "Inserir citação (Ctrl+Shift+C)", <Quote {...ic} />)}
       {btn(false, onInsertFootnote, "Inserir nota de rodapé (Ctrl+Alt+F)", <SquareAsterisk {...ic} />)}
+      {btn(false, onInsertCrossref, "Citar seção, figura ou tabela", <Link2 {...ic} />)}
       {btn(false, () => fileInput.current?.click(), "Inserir figura", <Image {...ic} />, s.inTable)}
       {btn(false, () => editor.chain().focus().insertTableBlock("tabela").run(), "Inserir tabela ou quadro", <Sheet {...ic} />, s.inTable)}
       {btn(false, () => editor.chain().focus().insertPageBreak().run(), "Quebra de página (Ctrl+Enter)", <FileDown {...ic} />, s.inTable)}

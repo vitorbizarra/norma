@@ -76,7 +76,8 @@
 #show figure: set par(first-line-indent: 0pt)
 
 // Trechos de texto com negrito, itálico, sublinhado, sobrescrito, subscrito e notas.
-#let run(r) = {
+// `links: false` deixa as referências cruzadas sem o link, para o sumário, que já é um.
+#let run(r, links: true) = {
   if r.at("br", default: false) {
     linebreak()
   } else if r.at("fn", default: none) != none {
@@ -88,12 +89,14 @@
     if r.at("u", default: false) { c = underline(c) }
     if r.at("sup", default: false) { c = super(c) }
     if r.at("sub", default: false) { c = sub(c) }
+    let ref = r.at("ref", default: none)
+    if ref != none and links { c = link(label(ref), c) }
     c
   }
 }
 #let runs(rs) = rs.map(run).join()
 // Sem as notas de rodapé: no sumário elas sairiam repetidas.
-#let runs-plain(rs) = [#rs.filter(r => r.at("fn", default: none) == none).map(run).join()]
+#let runs-plain(rs) = [#rs.filter(r => r.at("fn", default: none) == none).map(run.with(links: false)).join()]
 // Identificação da ilustração; sem título, fica só "Figura 1".
 #let caption-of(rs) = if rs.len() == 0 { figure.caption(separator: none, []) } else { figure.caption(runs(rs)) }
 #let lines(s) = s.split("\n").map(x => [#x]).join(linebreak())
@@ -181,16 +184,22 @@
 }
 
 // ------------------------------------------------- Blocos do texto
+/// Marca o bloco citado por uma referência cruzada, para o link chegar até ele.
+#let anchored(b, body) = {
+  let anchor = b.at("anchor", default: none)
+  if anchor == none { body } else [#body#label(anchor)]
+}
+
 #let render-block(b) = {
   if b.t == "h" {
     let numbered = b.at("post", default: none) == none
-    heading(
+    anchored(b, heading(
       level: b.level,
       numbering: if numbered { "1.1" } else { none },
       outlined: numbered or b.level == 1,
       supplement: runs-plain(b.runs),
       runs(b.runs),
-    )
+    ))
   } else if b.t == "p" {
     if b.runs.len() == 0 { par[~] } else { par(runs(b.runs)) }
   } else if b.t == "quote" {
@@ -210,7 +219,7 @@
       )))
     }
   } else if b.t == "figure" {
-    figure(
+    anchored(b, figure(
       kind: b.kind,
       supplement: b.label,
       caption: caption-of(b.caption),
@@ -222,7 +231,7 @@
           align(center, text(size: small-size)[Fonte: #runs(b.source)])
         }
       }),
-    )
+    ))
   } else if b.t == "table" {
     let cols = b.rows.map(r => r.map(c => c.cols).sum(default: 0)).fold(1, calc.max)
     let cell(c) = table.cell(colspan: c.cols, rowspan: c.rows, runs(c.runs))
@@ -264,7 +273,7 @@
     context {
       let tall = measure(fig, width: 16cm).height > 15cm
       show figure: set block(breakable: tall)
-      fig
+      anchored(b, fig)
     }
   } else if b.t == "break" {
     pagebreak(weak: true)

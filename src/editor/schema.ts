@@ -3,7 +3,7 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
-import { Citation, PageBreak } from "./extensions";
+import { Anchors, Citation, Crossref, PageBreak } from "./extensions";
 import { Figure, Footnote, HeadingPost, TableBlock } from "./nodes";
 
 /** O esquema do documento: o mesmo no editor e na importação de DOCX. */
@@ -20,6 +20,8 @@ export function documentExtensions(): Extensions {
     Superscript,
     Subscript,
     Citation,
+    Crossref,
+    Anchors,
     PageBreak,
     Footnote,
     Figure,
