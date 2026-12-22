@@ -42,6 +42,7 @@ Este é o PDF que o Norma gera:
 - Cinco níveis de seção (NBR 6024), citação longa, notas de rodapé, listas, apêndices e anexos.
 - Figura, gráfico, fotografia, mapa, esquema, fluxograma, tabela e quadro, cada tipo com numeração, título e fonte.
 - As opções que a ABNT tolera: Times New Roman ou Arial, texto em 12 ou 11 pt e citações no estilo de 2023 ou de 2002.
+- Localizar e substituir no texto, nas notas de rodapé, nas legendas e nas fontes.
 
 **Citações e referências**
 - Formulários para livro, capítulo, artigo de periódico, trabalho acadêmico e página da internet, e texto livre para o resto.
@@ -91,6 +92,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 
 | Teclas | Ação |
 |---|---|
+| `Ctrl+F` / `Ctrl+H` | Localizar / localizar e substituir |
 | `Ctrl+Shift+C` | Inserir citação |
 | `Ctrl+Alt+F` | Inserir nota de rodapé |
 | `Ctrl+Enter` | Quebra de página |
