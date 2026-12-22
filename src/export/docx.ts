@@ -4,11 +4,13 @@
 // paginação contada a partir da folha de rosto e exibida a partir da introdução.
 import {
   AlignmentType,
+  Bookmark,
   BorderStyle,
   Document,
   Footer,
   FootnoteReferenceRun,
   Header,
+  ImportedXmlComponent,
   HeadingLevel,
   ImageRun,
   LineRuleType,
@@ -109,10 +111,30 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       children: [new TextRun({ text, size: small })],
     });
 
+  /**
+   * Campo do Word que repete o número do item marcado e o acompanha quando os campos são
+   * atualizados. Vai na forma completa: a simples (fldSimple) sumiria ao reabrir o arquivo no Norma.
+   */
+  const crossRef = (r: Run, extra: { size?: number; bold?: boolean }): ParagraphChild[] => {
+    const mark = (type: string) => new TextRun({ children: [new ImportedXmlComponent("w:fldChar", { "w:fldCharType": type })], ...extra });
+    const code = new ImportedXmlComponent("w:instrText", { "xml:space": "preserve" });
+    // MERGEFORMAT mantém a aparência do texto em volta, e não a do título citado.
+    // Em título com letras maiúsculas, a referência também fica assim.
+    const upper = /\p{Lu}{2}/u.test(r.s) ? "\\* Upper " : "";
+    code.push(` REF ${r.ref} \\h ${upper}\\* MERGEFORMAT `);
+    return [mark("begin"), new TextRun({ children: [code], ...extra }), mark("separate"), new TextRun({ text: r.s, ...extra }), mark("end")];
+  };
+  /** "APÊNDICE A" → "Apêndice A". */
+  const postLabel = (s: string) => s.replace(/^(\S)(\S*)/, (_, a: string, z: string) => a + z.toLocaleLowerCase("pt-BR"));
+  /** Marca o trecho que as referências cruzadas repetem. */
+  const marked = (anchor: string | undefined, children: ParagraphChild[]): ParagraphChild[] => (anchor ? [new Bookmark({ id: anchor, children })] : children);
+
   const runs = (rs: Run[], extra: { size?: number; bold?: boolean } = {}): ParagraphChild[] =>
-    rs.map((r) =>
+    rs.flatMap((r) =>
       r.fn !== undefined
         ? new FootnoteReferenceRun({ children: [noteParagraph(r.fn)] })
+        : r.ref
+          ? crossRef(r, extra)
         : r.br
           ? new TextRun({ text: "", break: 1 })
           : new TextRun({
@@ -177,7 +199,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     ]);
 
   // --- Ilustrações e tabelas: identificação acima, fonte abaixo, em fonte menor.
-  const captionPara = (label: string, caption: Run[]) =>
+  const captionPara = (label: string, caption: Run[], anchor?: string) =>
     new Paragraph({
       // O estilo dá o tamanho também ao número, que é um campo do Word.
       style: "Caption",
@@ -186,8 +208,8 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       spacing: { before: blank, line: LINE_1, after: 60 },
       keepNext: true,
       children: [
-        text(`${label} `, { size: small }),
-        new SequentialIdentifier(label),
+        // Sem tamanho próprio, que iria junto para o meio do texto na referência cruzada.
+        ...marked(anchor, [text(`${label} `), new SequentialIdentifier(label)]),
         text(caption.length ? " – " : "", { size: small }),
         ...runs(caption, { size: small }),
       ],
@@ -258,7 +280,10 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
                 ...(b.level === 1 ? { heading: HeadingLevel.HEADING_1 } : { style: `PostHeading${b.level}` }),
                 alignment: b.level === 1 ? AlignmentType.CENTER : AlignmentType.LEFT,
                 pageBreakBefore: b.level === 1 && !article,
-                children: runs(b.runs),
+                children: b.anchor
+                  ? // "Apêndice A" só aparece em maiúsculas aqui; quem o cita recebe a grafia normal.
+                    [...marked(b.anchor, [new TextRun({ text: postLabel(b.runs[0].s), allCaps: true })]), ...runs(b.runs.slice(1))]
+                  : runs(b.runs),
               }),
             );
             break;
@@ -269,7 +294,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
               heading: HEADINGS[b.level - 1],
               indent: { left: hang, hanging: hang },
               pageBreakBefore: b.level === 1 && !article,
-              children: [text(b.number), new TextRun({ children: [new Tab()] }), ...runs(b.runs)],
+              children: [...marked(b.anchor, [text(b.number)]), new TextRun({ children: [new Tab()] }), ...runs(b.runs)],
             }),
           );
           break;
@@ -304,7 +329,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
           if (!img) break;
           const width = Math.round((TEXT_WIDTH_PX * b.width) / 100);
           const height = b.natW && b.natH ? Math.round((width * b.natH) / b.natW) : Math.round(width * 0.66);
-          out.push(captionPara(b.label, b.caption));
+          out.push(captionPara(b.label, b.caption, b.anchor));
           out.push(
             new Paragraph({
               alignment: AlignmentType.CENTER,
@@ -318,7 +343,7 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
           break;
         }
         case "table":
-          out.push(captionPara(b.label, b.caption), tableOf(b), sourcePara(b.source, "left"));
+          out.push(captionPara(b.label, b.caption, b.anchor), tableOf(b), sourcePara(b.source, "left"));
           break;
         case "break":
           breakNext = true;

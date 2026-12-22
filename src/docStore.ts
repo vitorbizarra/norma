@@ -6,14 +6,16 @@ import type { Reference, Settings } from "./types";
 interface State {
   references: Reference[];
   settings: Settings | null;
+  /** Texto das referências cruzadas, pelo identificador do alvo. */
+  labels: Record<string, string>;
 }
 
-let state: State = { references: [], settings: null };
+let state: State = { references: [], settings: null, labels: {} };
 const listeners = new Set<() => void>();
 
 export const docStore = {
   set(next: State) {
-    if (next.references === state.references && next.settings === state.settings) return;
+    if (next.references === state.references && next.settings === state.settings && next.labels === state.labels) return;
     state = next;
     listeners.forEach((l) => l());
   },
