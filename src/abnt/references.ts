@@ -23,7 +23,7 @@ export const REF_TYPES: { id: RefType; label: string }[] = [
   { id: "livre", label: "Outro (texto livre)" },
 ];
 
-const MONTHS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+export const MONTHS = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
 export function emptyReference(type: RefType = "livro"): Reference {
   return {
