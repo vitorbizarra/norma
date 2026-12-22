@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, MessageSquareText, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, inTauri, listDocuments, loadDocument, onAppClose, saveDocument, saveVersion } from "./api";
 import { anchorLabels, numberItems } from "./abnt/numbering";
@@ -517,8 +517,12 @@ export default function App() {
                 </div>
               )}
               {waiting.length > 0 && !reviewing && (
-                <button type="button" className="btn" onClick={() => setReviewing(true)}>
-                  {waiting.length} {waiting.length === 1 ? "sugestão" : "sugestões"}
+                <button type="button" className="btn" title="Revisar as sugestões" onClick={() => setReviewing(true)}>
+                  <MessageSquareText size={15} strokeWidth={1.6} aria-label="Sugestões" />
+                  <span>
+                    {waiting.length}
+                    <span className="suggest-word">{waiting.length === 1 ? " sugestão" : " sugestões"}</span>
+                  </span>
                 </button>
               )}
               {inTauri && (
