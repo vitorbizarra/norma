@@ -1097,6 +1097,59 @@ input[type="checkbox"] {
   margin: 4px 0 10px 24px;
 }
 
+.head-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Conferência das referências importadas. */
+.import-paste {
+  margin-top: 14px;
+}
+.import-paste textarea {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+}
+.import-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.import-list {
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.import-list li + li {
+  border-top: 1px solid var(--line);
+}
+.import-list label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 2px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.import-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.import-note strong {
+  color: var(--danger);
+  font-weight: 500;
+}
+
 /* Ficha catalográfica anexada; o papel é branco também no tema escuro. */
 .card-field img {
   display: block;

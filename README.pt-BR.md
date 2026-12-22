@@ -48,6 +48,7 @@ Este é o PDF que o Norma gera:
 
 **Citações e referências**
 - Formulários para livro, capítulo, artigo de periódico, trabalho acadêmico e página da internet, e texto livre para o resto.
+- Importação de BibTeX e RIS, por arquivo ou texto colado. Você confere a lista antes, e as repetidas são apontadas.
 - Citações ligadas à lista de referências. Obras do mesmo autor no mesmo ano viram 2020a e 2020b.
 
 **Arquivos**
@@ -121,6 +122,7 @@ O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tipta
 |---|---|
 | `src/editor/` | O editor e seus blocos: citações, notas, figuras, tabelas |
 | `src/abnt/` | Modelos, referências e citações |
+| `src/import/bibtex.ts`, `src/import/ris.ts` | Leem arquivos de referências |
 | `src/export/model.ts` | Converte o documento no modelo usado pelo PDF e pelo DOCX |
 | `src/export/docx.ts` | Escreve o DOCX |
 | `src/backup.ts` | Escreve e confere o backup `.norma` |

@@ -278,7 +278,8 @@ export default function App() {
       // Com um diálogo aberto, só o Esc vale.
       if (picking && e.key === "Escape") return setPicking(false);
       if (exportOpen && e.key === "Escape") return setExportOpen(false);
-      if (dialogOpen) return;
+      // As abas também abrem diálogos próprios, como o de importar referências.
+      if (dialogOpen || document.querySelector('[aria-modal="true"]')) return;
       if (mod && e.key === "\\") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -454,7 +455,7 @@ export default function App() {
         ) : view === "write" ? null : view === "data" ? (
           <DataPanel key={doc.id} doc={doc} onChange={update} onError={(text) => setToast({ text, error: true })} />
         ) : view === "refs" ? (
-          <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} />
+          <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} onNotice={(text) => setToast({ text })} />
         ) : (
           model && <PreviewPanel model={model} zoom={zoom.preview} />
         )}
