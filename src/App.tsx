@@ -33,6 +33,13 @@ const initialTheme = (): Theme =>
   (localStorage.getItem("norma.theme") as Theme | null) ??
   (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
+/** Ids das referências citadas no texto. */
+function citedRefs(node: JSONContent, out = new Set<string>()): Set<string> {
+  if (node.type === "citation" && node.attrs?.refId) out.add(node.attrs.refId);
+  node.content?.forEach((c) => citedRefs(c, out));
+  return out;
+}
+
 type CitationState = { pos: number | null; initial?: CitationValue } | null;
 type NoteState = { pos: number | null; text: string } | null;
 
@@ -384,7 +391,7 @@ export default function App() {
         ) : view === "write" ? null : view === "data" ? (
           <DataPanel doc={doc} onChange={update} />
         ) : view === "refs" ? (
-          <ReferencesPanel references={doc.references} onChange={(references) => update({ ...doc, references })} />
+          <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} />
         ) : (
           model && <PreviewPanel model={model} zoom={zoom} />
         )}

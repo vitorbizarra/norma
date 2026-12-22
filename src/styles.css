@@ -1370,6 +1370,7 @@ input[type="checkbox"] {
   color: var(--text);
 }
 
+.ref-actions.is-open,
 .ref-actions:focus-within {
   opacity: 1;
 }

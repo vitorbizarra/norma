@@ -17,6 +17,8 @@ export function RunsView({ runs }: { runs: Run[] }) {
 
 interface Props {
   references: Reference[];
+  /** Ids das referências citadas no texto. */
+  cited: Set<string>;
   onChange: (refs: Reference[]) => void;
 }
 
@@ -161,7 +163,7 @@ function ReferenceForm({ initial, onSave, onCancel }: { initial: Reference; onSa
         <button type="button" className="btn" onClick={onCancel}>
           Cancelar
         </button>
-        <button type="button" className="btn primary" onClick={() => onSave(r)}>
+        <button type="button" className="btn primary" disabled={!(r.type === "livre" ? r.raw : r.title).trim()} onClick={() => onSave(r)}>
           Salvar referência
         </button>
       </div>
@@ -169,7 +171,8 @@ function ReferenceForm({ initial, onSave, onCancel }: { initial: Reference; onSa
   );
 }
 
-export function ReferencesPanel({ references, onChange }: Props) {
+export function ReferencesPanel({ references, cited, onChange }: Props) {
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [editing, setEditing] = useState<Reference | null>(null);
   const save = (r: Reference) => {
     const exists = references.some((x) => x.id === r.id);
@@ -207,14 +210,34 @@ export function ReferencesPanel({ references, onChange }: Props) {
               <p>
                 <RunsView runs={formatReference(r)} />
               </p>
-              <div className="ref-actions">
-                <button type="button" className="link-btn" onClick={() => setEditing(references.find((x) => x.id === r.id) ?? r)}>
-                  Editar
-                </button>
-                <button type="button" className="link-btn" onClick={() => onChange(references.filter((x) => x.id !== r.id))}>
-                  Excluir
-                </button>
-              </div>
+              {confirming === r.id ? (
+                <div className="ref-actions is-open">
+                  <span className="field-hint">{cited.has(r.id) ? "Está citada no texto. Excluir mesmo assim?" : "Excluir?"}</span>
+                  <button
+                    type="button"
+                    className="link-btn danger"
+                    onClick={() => {
+                      onChange(references.filter((x) => x.id !== r.id));
+                      if (editing?.id === r.id) setEditing(null);
+                      setConfirming(null);
+                    }}
+                  >
+                    Excluir
+                  </button>
+                  <button type="button" className="link-btn" onClick={() => setConfirming(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <div className="ref-actions">
+                  <button type="button" className="link-btn" onClick={() => setEditing(references.find((x) => x.id === r.id) ?? r)}>
+                    Editar
+                  </button>
+                  <button type="button" className="link-btn" onClick={() => setConfirming(r.id)}>
+                    Excluir
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
