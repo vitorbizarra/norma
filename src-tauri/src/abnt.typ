@@ -169,7 +169,7 @@
     [Orientador(a): #M.advisor]
   }
   if M.coadvisor != "" {
-    linebreak()
+    if M.advisor != "" { linebreak() } else { v(1.2em) }
     [Coorientador(a): #M.coadvisor]
   }
 })

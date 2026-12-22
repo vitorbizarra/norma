@@ -6,10 +6,12 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
   FootnoteReferenceRun,
   Header,
   HeadingLevel,
   ImageRun,
+  LineRuleType,
   Packer,
   PageNumber,
   Paragraph,
@@ -24,6 +26,7 @@ import {
   type ISectionOptions,
   type ParagraphChild,
 } from "docx";
+import JSZip from "jszip";
 import type { Run } from "../abnt/references";
 import type { Block, ExportModel } from "./model";
 
@@ -55,6 +58,34 @@ async function wordImage(name: string, b64: string): Promise<{ type: "png" | "jp
   canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob>((ok) => canvas.toBlob((b) => ok(b!), "image/png"));
   return { type: "png", data: new Uint8Array(await blob.arrayBuffer()) };
+}
+
+/**
+ * Acertos que a biblioteca não oferece, feitos no arquivo pronto: o filete das
+ * notas sem o recuo de parágrafo e, no artigo, a nota sobre a autoria chamada
+ * por "*", fora da numeração (como no PDF).
+ */
+async function finishNotes(bytes: Uint8Array, authorNote: boolean): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(bytes);
+  const notesFile = zip.file("word/footnotes.xml");
+  if (!notesFile) return bytes;
+  let notes = await notesFile.async("string");
+  notes = notes.replace(/(<w:footnote [^>]*w:type="(?:separator|continuationSeparator)"[^>]*>.*?)<\/w:pPr>/gs, '$1<w:ind w:firstLine="0"/></w:pPr>');
+  notes = notes.replace(/<w:r>(?:(?!<\/w:r>).)*<w:footnoteRef\s*\/><\/w:r>(?=<w:r><w:(?:separator|continuationSeparator)\s*\/>)/gs, "");
+  // Sem esta declaração, o Word ignora o separador do arquivo e usa o dele.
+  const settings = await zip.file("word/settings.xml")!.async("string");
+  zip.file("word/settings.xml", settings.replace("<w:compat>", '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:compat>'));
+  if (authorNote) {
+    const body = await zip.file("word/document.xml")!.async("string");
+    // A nota de autoria é a primeira do documento.
+    const ref = /<w:footnoteReference w:id="(\d+)"\s*\/>/.exec(body);
+    if (ref) {
+      zip.file("word/document.xml", body.replace(ref[0], `<w:footnoteReference w:customMarkFollows="1" w:id="${ref[1]}"/><w:t>*</w:t>`));
+      notes = notes.replace(new RegExp(`(<w:footnote [^>]*w:id="${ref[1]}"[^>]*>.*?)<w:footnoteRef\\s*/>`, "s"), "$1<w:t>*</w:t>");
+    }
+  }
+  zip.file("word/footnotes.xml", notes);
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
 
 export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
@@ -119,10 +150,11 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     if (withAdvisor && m.meta.advisor)
       out.push(new Paragraph({ ...opts, spacing: { ...opts.spacing, before: LINE_1 }, children: [text(`Orientador(a): ${m.meta.advisor}`)] }));
     if (withAdvisor && m.meta.coadvisor)
-      out.push(new Paragraph({ ...opts, children: [text(`Coorientador(a): ${m.meta.coadvisor}`)] }));
+      out.push(new Paragraph({ ...opts, spacing: { ...opts.spacing, before: m.meta.advisor ? 0 : LINE_1 }, children: [text(`Coorientador(a): ${m.meta.coadvisor}`)] }));
     return out;
   };
-  const cityYear = (before: number) => [center([text(upper(m.meta.city))], { before }), center([text(m.meta.year)])];
+  // Cidade e ano vão no rodapé da seção: ficam no pé da folha com título de qualquer tamanho.
+  const cityYear = () => ({ default: new Footer({ children: [center([text(upper(m.meta.city))]), center([text(m.meta.year)])] }) });
   const abstractParas = (pageBreak: boolean) =>
     m.pre.abstracts.flatMap((a, i) => [
       article
@@ -144,6 +176,8 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
   // --- Ilustrações e tabelas: identificação acima, fonte abaixo, em fonte menor.
   const captionPara = (label: string, caption: Run[]) =>
     new Paragraph({
+      // O estilo dá o tamanho também ao número, que é um campo do Word.
+      style: "Caption",
       alignment: AlignmentType.CENTER,
       indent: { firstLine: 0 },
       spacing: { before: LINE_15, line: LINE_1, after: 60 },
@@ -217,7 +251,8 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
           if (b.post) {
             out.push(
               new Paragraph({
-                heading: b.level === 1 ? HeadingLevel.HEADING_1 : HEADINGS[b.level - 1],
+                // Só o título do apêndice entra no sumário; as subdivisões têm a mesma aparência, sem nível.
+                ...(b.level === 1 ? { heading: HeadingLevel.HEADING_1 } : { style: `PostHeading${b.level}` }),
                 alignment: b.level === 1 ? AlignmentType.CENTER : AlignmentType.LEFT,
                 pageBreakBefore: b.level === 1 && !article,
                 children: runs(b.runs),
@@ -358,17 +393,16 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       ...(m.meta.course ? [center([text(upper(m.meta.course), { bold: true })])] : []),
       center([text(upper(m.meta.author))], { before: cm(4) }),
       center(titleRuns(), { before: cm(5) }),
-      ...cityYear(cm(9)),
     ];
 
     // --- Pré-textuais a partir da folha de rosto (contados, sem número visível).
-    const pre: (Paragraph | TableOfContents)[] = [
+    const titlePage = [
       center([text(upper(m.meta.author))]),
       center(titleRuns(), { before: cm(6) }),
       ...natureParas(true),
-      ...cityYear(cm(6)),
     ];
 
+    const pre: (Paragraph | TableOfContents)[] = [];
     if (m.pre.approval) {
       pre.push(center([text(upper(m.meta.author))], { pageBreak: true }));
       pre.push(center(titleRuns(), { before: LINE_15 * 2 }));
@@ -388,17 +422,16 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       }
     }
 
-    const bottomRight = (lines: string[]) =>
-      lines.map(
-        (l, i) =>
-          new Paragraph({
-            pageBreakBefore: i === 0,
-            indent: { left: cm(8), firstLine: 0 },
-            spacing: { before: i === 0 ? cm(17) : 0 },
-            alignment: AlignmentType.JUSTIFIED,
-            children: [text(l)],
-          }),
-      );
+    const bottomRight = (lines: string[]) => [
+      // Altura exata: o espaço "antes" de um parágrafo some no topo da página do Word.
+      new Paragraph({
+        pageBreakBefore: true,
+        indent: { firstLine: 0 },
+        spacing: { line: cm(18), lineRule: LineRuleType.EXACT },
+        children: [],
+      }),
+      ...lines.map((l) => new Paragraph({ indent: { left: cm(8), firstLine: 0 }, alignment: AlignmentType.JUSTIFIED, children: [text(l)] })),
+    ];
     if (m.pre.dedication !== null) pre.push(...bottomRight(m.pre.dedication.split("\n")));
     if (m.pre.acknowledgments) {
       pre.push(preTitle("Agradecimentos"));
@@ -428,13 +461,19 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       pre.push(new TableOfContents("Sumário", { hyperlink: true, headingStyleRange: "1-5" }));
     }
 
-    if (m.pre.cover) sections.push({ properties: { page }, children: coverChildren });
+    const titled = { ...page, margin: { ...page.margin, footer: cm(2) } };
+    const noHeader = () => ({ default: new Header({ children: [new Paragraph({ children: [] })] }) });
+    // Sem rodapé próprio, o Word repetiria nas outras seções a cidade e o ano.
+    const noFooter = () => ({ default: new Footer({ children: [new Paragraph({ spacing: { line: LINE_1 }, children: [] })] }) });
+    if (m.pre.cover) sections.push({ properties: { page: titled }, footers: cityYear(), children: coverChildren });
     sections.push({
-      properties: { page: { ...page, pageNumbers: { start: 1 } } },
-      headers: { default: new Header({ children: [new Paragraph({ children: [] })] }) },
-      children: pre,
+      properties: { page: { ...titled, pageNumbers: { start: 1 } } },
+      headers: noHeader(),
+      footers: cityYear(),
+      children: titlePage,
     });
-    sections.push({ properties: { page }, headers: { default: pageNumberHeader }, children: textual });
+    if (pre.length) sections.push({ properties: { page }, headers: noHeader(), footers: noFooter(), children: pre });
+    sections.push({ properties: { page }, headers: { default: pageNumberHeader }, footers: noFooter(), children: textual });
   }
 
   const headingStyle = (level: number) => ({
@@ -483,6 +522,14 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       },
       paragraphStyles: [
         ...[1, 2, 3, 4, 5].flatMap((l) => [headingStyle(l), tocStyle(l)]),
+        ...[2, 3, 4, 5].map((l) => ({ ...headingStyle(l), id: `PostHeading${l}`, name: `Subtítulo de apêndice ${l}` })),
+        {
+          id: "Caption",
+          name: "caption",
+          basedOn: "Normal",
+          next: "Normal",
+          run: { size: small },
+        },
         {
           id: "TableofFigures",
           name: "table of figures",
@@ -501,6 +548,6 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
     },
     sections,
   });
-  const blob = await Packer.toBlob(doc);
-  return new Uint8Array(await blob.arrayBuffer());
+  const bytes = new Uint8Array(await (await Packer.toBlob(doc)).arrayBuffer());
+  return finishNotes(bytes, article && m.meta.authorNote !== "");
 }

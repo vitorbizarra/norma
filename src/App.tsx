@@ -259,7 +259,7 @@ export default function App() {
         setToast({
           text:
             kind === "docx"
-              ? `DOCX salvo. Ao abrir no Word, confirme a atualização dos campos para gerar o sumário.`
+              ? `DOCX salvo. Ao abrir no Word, confirme a atualização dos campos: ela preenche o sumário, as listas e os números das legendas.`
               : `PDF salvo em ${path}`,
         });
     } catch (e) {
