@@ -1,0 +1,142 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Norma: pages of an academic work formatted by the app">
+</p>
+
+<p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
+
+Norma is a desktop text editor for Brazilian academic work. The page already follows ABNT, the Brazilian standard for theses, papers and reports, so you only write.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-dark.png">
+  <img src="docs/assets/editor-light.png" alt="Norma's editor with a numbered section, a citation, a footnote and a captioned figure">
+</picture>
+
+## The problem
+
+In Brazil, a final paper, dissertation or thesis usually has to follow ABNT. The rules cover margins, spacing, section numbers, page numbers, citations, captions and the reference list, and they are spread across several standards.
+
+Word does not know these rules. Students set up each one by hand, copy an old file from a friend, or find out near the deadline that the page numbers start in the wrong place. Time that should go into the text goes into the layout.
+
+## What Norma does
+
+The rules are the starting point, not a setting. You choose the type of work, fill in a form and write.
+
+| By hand | In Norma |
+|---|---|
+| Set margins, spacing and indents | Fixed, following NBR 14724 |
+| Build the cover and title page | Made from a form with your data |
+| Number sections and update the table of contents | Automatic, with page numbers |
+| Hide page numbers until the introduction | Automatic |
+| Format each reference | Fill in the fields, and NBR 6023 formatting is applied and sorted |
+| Keep citations and references in sync | Change the reference, and every citation follows |
+| Number figures, tables and footnotes | Automatic, with lists of figures and tables |
+
+This is the PDF Norma produces:
+
+![Cover, table of contents, first text page and reference list of a sample work](docs/assets/pages.png)
+
+## Features
+
+**Writing**
+- Templates for undergraduate final papers, specialization monographs, master's dissertations, doctoral theses, course assignments and scientific articles (NBR 6022).
+- Five section levels (NBR 6024), long quotations, footnotes, lists, appendices and annexes.
+- Figures, charts, photos, maps, diagrams, flowcharts, tables and *quadros* (text tables), each kind with its own numbering, caption and source.
+- The choices ABNT tolerates: Times New Roman or Arial, 12 or 11 pt text, and the 2023 or 2002 citation style.
+
+**Citations and references**
+- Forms for books, chapters, journal articles, theses and web pages, plus free text for anything else.
+- Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
+
+**Files**
+- Page preview and PDF from the same engine, so they match.
+- DOCX export with Word's own heading styles, table of contents, captions and footnotes.
+- DOCX import, so you can continue a work you have already started.
+- Autosave, with documents stored only on your computer.
+
+The interface is in Portuguese, with light and dark themes.
+
+<table>
+  <tr>
+    <td><img src="docs/assets/data.png" alt="Form with institution, author, title and advisor"></td>
+    <td><img src="docs/assets/references.png" alt="Reference list formatted under NBR 6023"></td>
+  </tr>
+  <tr>
+    <td align="center">The form that builds the cover and title page</td>
+    <td align="center">References, formatted and sorted</td>
+  </tr>
+</table>
+
+## Good to know
+
+- Norma follows the general ABNT rules. Your university may have its own guide, so check it before you submit.
+- When you open an exported DOCX, let Word update the fields. That fills in the table of contents, the lists and the caption numbers.
+- Word breaks lines in its own way, so the DOCX can differ from the PDF by a page or so.
+- DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
+- So far, Norma has been tested only on Windows 10.
+
+## Running it
+
+There is no installer to download yet, so you build it from source. You need [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+
+```sh
+git clone https://github.com/vitorbizarra/norma.git
+cd norma
+npm install
+npm run tauri dev
+```
+
+To create the installer, run `npm run tauri build`. The first build takes a while because it compiles the typesetting engine.
+
+### Shortcuts
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Shift+C` | Insert a citation |
+| `Ctrl+Alt+F` | Insert a footnote |
+| `Ctrl+Enter` | Page break |
+| `Ctrl+O` | Open a `.docx` |
+| `Ctrl+\` | Show or hide the sidebar |
+| `Ctrl` with `+`, `-` or `0` | Zoom |
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow-en-dark.svg">
+  <img src="docs/assets/flow-en-light.svg" alt="The editor and imported .docx files feed one document, which becomes a PDF through Typst or a .docx through Word styles">
+</picture>
+
+Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap.dev) and Rust. The document holds only content; the layout is applied when it becomes a page. [Typst](https://typst.app) runs inside the app, so nothing else needs to be installed.
+
+| Path | What it does |
+|---|---|
+| `src/editor/` | The editor and its blocks: citations, footnotes, figures, tables |
+| `src/abnt/` | Templates, references and citations |
+| `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
+| `src/export/docx.ts` | Writes the DOCX |
+| `src/import/docx.ts` | Reads an existing DOCX |
+| `src-tauri/src/abnt.typ` | The ABNT layout, in Typst. It reads the text as data, never as markup |
+| `src-tauri/src/typeset.rs` | Runs Typst and returns the PDF and preview pages |
+
+Each document is a JSON file in the app's data folder.
+
+### Development
+
+`npm run dev` opens only the interface in the browser. Documents go to localStorage there, and the preview and PDF do not work.
+
+The layout tests compile sample documents. Set `NORMA_PREVIEW_DIR` to an existing folder to save each page as a PNG:
+
+```sh
+cd src-tauri
+NORMA_PREVIEW_DIR=/some/folder cargo test --lib
+```
+
+`python docs/assets/build.py` regenerates the banner, the page strip and the diagram in this README.
+
+### Releasing
+
+1. Set the new `version` in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, and run `npm install` and `cargo check` to update the lock files.
+2. Write the notes in `.github/release-notes/vX.Y.Z.md`: English first, then a `---` line and Portuguese.
+3. Merge into `master`, then tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. The release workflow builds the Windows, macOS and Linux installers and attaches them to a draft GitHub Release. Review the draft and publish it.
+
+The workflow stops if the tag does not match the app version or the notes are missing.

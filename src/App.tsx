@@ -1,0 +1,459 @@
+import type { JSONContent } from "@tiptap/core";
+import type { Editor as TEditor } from "@tiptap/react";
+import { BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
+import { disambiguate } from "./abnt/references";
+import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
+import { CitationDialog, type CitationValue } from "./components/CitationDialog";
+import { Dialog } from "./components/Dialog";
+import { NoteDialog } from "./components/NoteDialog";
+import { Sidebar } from "./components/Sidebar";
+import { TemplatePicker } from "./components/TemplatePicker";
+import { docStore } from "./docStore";
+import { Editor } from "./editor/Editor";
+import { citationEvents } from "./editor/extensions";
+import { footnoteEvents } from "./editor/nodes";
+import { toExportModel } from "./export/model";
+import { DataPanel } from "./panels/DataPanel";
+import { PreviewPanel } from "./panels/PreviewPanel";
+import { ReferencesPanel } from "./panels/ReferencesPanel";
+import { useTheme } from "./theme";
+import type { DocSummary, NormaDoc, TemplateId } from "./types";
+
+type View = "write" | "data" | "refs" | "preview";
+
+const VIEWS: [View, string, LucideIcon][] = [
+  ["write", "Escrever", PenLine],
+  ["data", "Dados do trabalho", ClipboardList],
+  ["refs", "Referências", BookMarked],
+  ["preview", "Visualizar", Eye],
+];
+
+/** Ids das referências citadas no texto. */
+function citedRefs(node: JSONContent, out = new Set<string>()): Set<string> {
+  if (node.type === "citation" && node.attrs?.refId) out.add(node.attrs.refId);
+  node.content?.forEach((c) => citedRefs(c, out));
+  return out;
+}
+
+type CitationState = { pos: number | null; initial?: CitationValue } | null;
+type NoteState = { pos: number | null; text: string } | null;
+
+export default function App() {
+  const [docs, setDocs] = useState<DocSummary[]>([]);
+  const [doc, setDoc] = useState<NormaDoc | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [view, setView] = useState<View>("write");
+  const [sidebarOpen, setSidebarOpen] = useState(localStorage.getItem("norma.sidebar") !== "closed");
+  const [theme, setTheme] = useTheme();
+  const [picking, setPicking] = useState(false);
+  const [citation, setCitation] = useState<CitationState>(null);
+  const [note, setNote] = useState<NoteState>(null);
+  const [importing, setImporting] = useState(false);
+  const docxInput = useRef<HTMLInputElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const [editor, setEditor] = useState<TEditor | null>(null);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const pending = useRef<NormaDoc | null>(null);
+  const docRef = useRef(doc);
+  docRef.current = doc;
+
+  useEffect(() => localStorage.setItem("norma.sidebar", sidebarOpen ? "open" : "closed"), [sidebarOpen]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), toast.error ? 7000 : 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    docStore.set({ references: disambiguate(doc?.references ?? []), settings: doc?.settings ?? null });
+  }, [doc?.references, doc?.settings]);
+
+  const flush = useCallback(() => {
+    clearTimeout(saveTimer.current);
+    const d = pending.current;
+    pending.current = null;
+    return d
+      ? saveDocument(d).catch((e) => setToast({ text: `Não foi possível salvar: ${e}`, error: true }))
+      : Promise.resolve();
+  }, []);
+
+  useEffect(() => {
+    const onUnload = () => void flush();
+    window.addEventListener("beforeunload", onUnload);
+    // Fechar a janela espera o último salvamento terminar.
+    const off = onAppClose(flush);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      off();
+    };
+  }, [flush]);
+
+  const open = useCallback(
+    async (id: string) => {
+      if (docRef.current?.id === id) return;
+      flush();
+      try {
+        setDoc(normalizeDoc(await loadDocument(id)));
+        localStorage.setItem("norma.last", id);
+      } catch (e) {
+        setToast({ text: `Não foi possível abrir: ${e}`, error: true });
+      }
+    },
+    [flush],
+  );
+
+  useEffect(() => {
+    listDocuments()
+      .then(async (list) => {
+        setDocs(list);
+        const last = localStorage.getItem("norma.last");
+        const target = list.find((d) => d.id === last) ?? list[0];
+        if (target) await open(target.id);
+      })
+      .catch((e) => setToast({ text: String(e), error: true }))
+      .finally(() => setLoaded(true));
+  }, [open]);
+
+  /** Toda alteração passa por aqui: atualiza a tela e salva logo em seguida. */
+  const update = useCallback(
+    (next: NormaDoc) => {
+      const d = { ...next, updatedAt: Date.now() };
+      setDoc(d);
+      setDocs((list) => {
+        const s: DocSummary = { id: d.id, title: d.meta.title, template: d.template, updatedAt: d.updatedAt };
+        return [s, ...list.filter((x) => x.id !== d.id)];
+      });
+      pending.current = d;
+      clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(flush, 600);
+    },
+    [flush],
+  );
+
+  const onBodyChange = useCallback(
+    (body: JSONContent) => docRef.current && update({ ...docRef.current, body }),
+    [update],
+  );
+
+  const create = async (template: TemplateId) => {
+    flush();
+    const d = newDocument(template);
+    try {
+      await saveDocument(d);
+    } catch (e) {
+      return setToast({ text: `Não foi possível criar o documento: ${e}`, error: true });
+    }
+    setDocs((list) => [{ id: d.id, title: "", template, updatedAt: d.updatedAt }, ...list]);
+    setDoc(d);
+    localStorage.setItem("norma.last", d.id);
+    setPicking(false);
+    setView("data");
+  };
+
+  const remove = async (id: string) => {
+    if (pending.current?.id === id) pending.current = null;
+    try {
+      await deleteDocument(id);
+    } catch (e) {
+      return setToast({ text: `Não foi possível excluir: ${e}`, error: true });
+    }
+    if (docRef.current?.id === id) setDoc(null);
+    setDocs((list) => list.filter((d) => d.id !== id));
+  };
+
+  // Citações: inserir na seleção ou editar uma existente (duplo clique).
+  const openCitation = useCallback(() => {
+    setView("write");
+    setCitation({ pos: null });
+  }, []);
+  useEffect(() => {
+    citationEvents.onEdit = (pos) => {
+      const node = editor?.state.doc.nodeAt(pos);
+      if (node?.type.name === "citation")
+        setCitation({ pos, initial: node.attrs as CitationValue });
+    };
+  }, [editor]);
+  const submitCitation = (v: CitationValue) => {
+    if (!editor || !citation) return;
+    if (citation.pos === null) editor.chain().focus().insertCitation(v).run();
+    else editor.chain().focus().setNodeSelection(citation.pos).updateAttributes("citation", v).run();
+    setCitation(null);
+  };
+  const removeCitation = () => {
+    if (editor && citation?.pos != null)
+      editor.chain().focus().setNodeSelection(citation.pos).deleteSelection().run();
+    setCitation(null);
+  };
+
+  // Notas de rodapé: inserir na seleção ou editar uma existente (duplo clique).
+  const openNote = useCallback(() => {
+    setView("write");
+    setNote({ pos: null, text: "" });
+  }, []);
+  useEffect(() => {
+    footnoteEvents.onEdit = (pos) => {
+      const node = editor?.state.doc.nodeAt(pos);
+      if (node?.type.name === "footnote") setNote({ pos, text: node.attrs.text });
+    };
+  }, [editor]);
+  const submitNote = (text: string) => {
+    if (!editor || !note) return;
+    if (note.pos === null) editor.chain().focus().insertFootnote(text).run();
+    else editor.chain().focus().setNodeSelection(note.pos).updateAttributes("footnote", { text }).run();
+    setNote(null);
+  };
+  const removeNote = () => {
+    if (editor && note?.pos != null) editor.chain().focus().setNodeSelection(note.pos).deleteSelection().run();
+    setNote(null);
+  };
+
+  // Abrir um .docx: vira um documento novo do Norma.
+  const importFile = async (file: File) => {
+    flush();
+    setImporting(true);
+    try {
+      const { importDocx } = await import("./import/docx");
+      const { doc: d, notes } = await importDocx(await file.arrayBuffer(), file.name);
+      await saveDocument(d);
+      setDocs((list) => [{ id: d.id, title: d.meta.title, template: d.template, updatedAt: d.updatedAt }, ...list]);
+      setDoc(d);
+      localStorage.setItem("norma.last", d.id);
+      setPicking(false);
+      setView("write");
+      setToast({ text: ["Documento importado.", ...notes].join(" ") });
+    } catch (e) {
+      setToast({ text: `Não foi possível abrir o arquivo: ${e instanceof Error ? e.message : e}`, error: true });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      // Com um diálogo aberto, só o Esc vale.
+      if (picking && e.key === "Escape") return setPicking(false);
+      if (exportOpen && e.key === "Escape") return setExportOpen(false);
+      if (picking || citation || note) return;
+      if (mod && e.key === "\\") {
+        e.preventDefault();
+        setSidebarOpen((o) => !o);
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "c" && doc) {
+        e.preventDefault();
+        openCitation();
+      } else if (mod && e.altKey && e.key.toLowerCase() === "f" && doc) {
+        e.preventDefault();
+        openNote();
+      } else if (mod && e.key.toLowerCase() === "o" && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        docxInput.current?.click();
+      } else if (mod && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)));
+      } else if (mod && e.key === "-") {
+        e.preventDefault();
+        setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)));
+      } else if (mod && e.key === "0") {
+        setZoom(1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [doc, openCitation, openNote, picking, exportOpen, citation, note]);
+
+  const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
+
+  const runExport = async (kind: "pdf" | "docx") => {
+    if (!doc) return;
+    setExportOpen(false);
+    flush();
+    try {
+      const m = toExportModel(doc);
+      const path = kind === "pdf" ? await exportPdf(m) : await exportDocx(m.meta.title, await (await import("./export/docx")).buildDocx(m));
+      if (path)
+        setToast({
+          text:
+            kind === "docx"
+              ? `DOCX salvo. Ao abrir no Word, confirme a atualização dos campos: ela preenche o sumário, as listas e os números das legendas.`
+              : `PDF salvo em ${path}`,
+        });
+    } catch (e) {
+      setToast({ text: String(e), error: true });
+    }
+  };
+
+  return (
+    <div className={`app${sidebarOpen ? "" : " sidebar-closed"}`}>
+      <Sidebar
+        open={sidebarOpen}
+        docs={docs}
+        currentId={doc?.id ?? null}
+        theme={theme}
+        onToggle={() => setSidebarOpen(false)}
+        onOpen={open}
+        onNew={() => setPicking(true)}
+        onImport={() => docxInput.current?.click()}
+        onDelete={remove}
+        onTheme={setTheme}
+      />
+
+      <main className="main">
+        <header className="topbar">
+          {!sidebarOpen && (
+            <button type="button" className="icon-btn" onClick={() => setSidebarOpen(true)} title="Mostrar menu (Ctrl+\)" aria-label="Mostrar menu">
+              <PanelLeftOpen size={17} strokeWidth={1.7} />
+            </button>
+          )}
+          {doc && (
+            <>
+              <nav className="tabs" role="tablist">
+                {VIEWS.map(([v, label, Icon]) => (
+                  <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "is-active" : ""} onClick={() => setView(v)}>
+                    <Icon size={15} strokeWidth={1.6} /> {label}
+                  </button>
+                ))}
+              </nav>
+              <span className="tool-spacer" />
+              {(view === "write" || view === "preview") && (
+                <div className="zoom" aria-label="Zoom">
+                  <button type="button" className="icon-btn" aria-label="Diminuir zoom" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))}>
+                    <Minus size={14} />
+                  </button>
+                  <button type="button" className="zoom-value" onClick={() => setZoom(1)} title="Voltar a 100%">
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button type="button" className="icon-btn" aria-label="Aumentar zoom" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)))}>
+                    <Plus size={14} />
+                  </button>
+                </div>
+              )}
+              <div className="menu-wrap">
+                <button type="button" className="btn" onClick={() => setExportOpen((o) => !o)} aria-expanded={exportOpen}>
+                  <Download size={15} strokeWidth={1.6} /> Exportar
+                </button>
+                {exportOpen && (
+                  <>
+                    <div className="menu-catch" onClick={() => setExportOpen(false)} />
+                    <div className="menu" role="menu">
+                      <button type="button" role="menuitem" onClick={() => runExport("pdf")}>
+                        <FileText size={16} strokeWidth={1.6} />
+                        <span className="menu-text">
+                          <strong>PDF</strong>
+                          <span>Igual à prévia</span>
+                        </span>
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => runExport("docx")}>
+                        <FileType size={16} strokeWidth={1.6} />
+                        <span className="menu-text">
+                          <strong>Word (.docx)</strong>
+                          <span>Para continuar no Word</span>
+                        </span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </header>
+
+        {/* O editor fica montado nas outras abas, para não perder o cursor nem o desfazer. */}
+        {loaded && doc && (
+          <Editor
+            key={doc.id}
+            hidden={view !== "write"}
+            content={doc.body}
+            settings={doc.settings}
+            zoom={zoom}
+            article={isArticle(doc)}
+            onChange={onBodyChange}
+            onEditor={setEditor}
+            onInsertCitation={openCitation}
+            onInsertFootnote={openNote}
+            onError={(text) => setToast({ text, error: true })}
+          />
+        )}
+        {!loaded ? null : !doc ? (
+          <div className="panel-scroll">
+            <div className="welcome">
+              <h1>Novo documento</h1>
+              <p>Escolha o tipo de trabalho. A formatação segue a ABNT.</p>
+              <TemplatePicker onPick={create} />
+              <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
+                <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
+              </button>
+            </div>
+          </div>
+        ) : view === "write" ? null : view === "data" ? (
+          <DataPanel doc={doc} onChange={update} />
+        ) : view === "refs" ? (
+          <ReferencesPanel references={doc.references} cited={citedRefs(doc.body)} onChange={(references) => update({ ...doc, references })} />
+        ) : (
+          model && <PreviewPanel model={model} zoom={zoom} />
+        )}
+      </main>
+
+      {picking && (
+        <Dialog label="Novo documento" wide onClose={() => setPicking(false)}>
+            <div className="modal-head">
+              <h2>Novo documento</h2>
+              <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => setPicking(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <TemplatePicker onPick={create} />
+            <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
+              <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
+            </button>
+        </Dialog>
+      )}
+
+      {note && (
+        <NoteDialog
+          initial={note.text}
+          editing={note.pos !== null}
+          onSubmit={submitNote}
+          onRemove={note.pos !== null ? removeNote : undefined}
+          onClose={() => setNote(null)}
+        />
+      )}
+
+      <input
+        ref={docxInput}
+        type="file"
+        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) importFile(file);
+        }}
+      />
+
+      {citation && doc && (
+        <CitationDialog
+          references={disambiguate(doc.references)}
+          settings={doc.settings}
+          initial={citation.initial}
+          onSubmit={submitCitation}
+          onRemove={citation.pos !== null ? removeCitation : undefined}
+          onClose={() => setCitation(null)}
+          onGoToReferences={() => {
+            setCitation(null);
+            setView("refs");
+          }}
+        />
+      )}
+
+      {toast && (
+        <div className={`toast${toast.error ? " is-error" : ""}`} role="status" onClick={() => setToast(null)}>
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+}
