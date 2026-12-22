@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { FindBar, type FindRequest } from "../components/FindBar";
+import { IMAGE_ACCEPT, readImage } from "../images";
 import type { Settings } from "../types";
 import { documentExtensions } from "./schema";
 import { Search } from "./search";
@@ -98,22 +99,6 @@ export function Editor({ hidden, content, settings, zoom, article, onChange, onE
       </div>
     </div>
   );
-}
-
-/** Lê a imagem como data URL e mede o tamanho natural. */
-function readImage(file: File): Promise<{ src: string; natW: number; natH: number }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Não foi possível ler a imagem."));
-    reader.onload = () => {
-      const src = String(reader.result);
-      const img = new window.Image();
-      img.onload = () => resolve({ src, natW: img.naturalWidth, natH: img.naturalHeight });
-      img.onerror = () => reject(new Error("Formato de imagem não suportado."));
-      img.src = src;
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 function Toolbar({
@@ -221,7 +206,7 @@ function Toolbar({
       <input
         ref={fileInput}
         type="file"
-        accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp"
+        accept={IMAGE_ACCEPT}
         hidden
         onChange={async (e) => {
           const file = e.target.files?.[0];
