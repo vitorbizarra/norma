@@ -23,6 +23,7 @@ const ALL: Sections = {
   abstractPt: true,
   abstractEn: true,
   lists: true,
+  abbreviations: false,
   toc: true,
 };
 
@@ -113,6 +114,7 @@ export const TEMPLATES: Template[] = [
       abstractPt: false,
       abstractEn: false,
       lists: true,
+      abbreviations: false,
       toc: true,
     },
     chapters: [
@@ -137,6 +139,7 @@ export const TEMPLATES: Template[] = [
       abstractPt: true,
       abstractEn: true,
       lists: false,
+      abbreviations: false,
       toc: false,
     },
     chapters: [
@@ -201,6 +204,7 @@ function emptyMeta(): Meta {
       { name: "", institution: "" },
       { name: "", institution: "" },
     ],
+    abbreviations: [],
   };
 }
 

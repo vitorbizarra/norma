@@ -417,6 +417,24 @@
     ]
   }
 
+  // ---------------------------------------------------- Lista de siglas
+  if P.abbreviations != none {
+    page[
+      #ptitle(P.abbreviations.title)
+      #set par(first-line-indent: 0pt, justify: false)
+      #context {
+        // A coluna acompanha a maior sigla, sem espremer os significados.
+        let widest = P.abbreviations.items.map(a => measure([#a.term]).width).fold(0pt, calc.max)
+        grid(
+          columns: (calc.min(widest, 5cm), 1fr),
+          column-gutter: 0.75cm,
+          row-gutter: lead15,
+          ..P.abbreviations.items.map(a => ([#a.term], [#a.meaning])).flatten(),
+        )
+      }
+    ]
+  }
+
   // ----------------------------------------------------------- Sumário
   if P.toc {
     page[

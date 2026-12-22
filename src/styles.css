@@ -1097,6 +1097,15 @@ input[type="checkbox"] {
   margin: 4px 0 10px 24px;
 }
 
+/* Lista de siglas: sigla, significado e remover. */
+.abbr-row {
+  display: grid;
+  grid-template-columns: 8em 1fr 28px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .setting-row {
   display: flex;
   align-items: center;

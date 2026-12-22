@@ -65,8 +65,9 @@
     "keywords": "keyword 1; keyword 2; keyword 3."
    }
   ],
-  "toc": true,
-  "lists": []
+  "lists": [],
+  "abbreviations": null,
+  "toc": true
  },
  "body": [
   {

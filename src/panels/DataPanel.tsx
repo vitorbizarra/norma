@@ -1,6 +1,7 @@
-import { RotateCcw } from "lucide-react";
+import { Plus, RotateCcw, X } from "lucide-react";
+import { useRef } from "react";
 import { buildNature, isArticle, templateById } from "../abnt/templates";
-import type { Meta, NormaDoc, Sections, Settings } from "../types";
+import type { Abbreviation, Meta, NormaDoc, Sections, Settings } from "../types";
 
 interface Props {
   doc: NormaDoc;
@@ -263,11 +264,67 @@ export function DataPanel({ doc, onChange }: Props) {
           )}
           {abstracts}
           {toggle("lists", "Listas de ilustrações e de tabelas", "Uma lista para cada tipo usado no texto (figuras, gráficos, quadros, tabelas…), antes do sumário.")}
+          {toggle("abbreviations", "Lista de siglas", "Siglas e seus significados, antes do sumário. A ordem alfabética é automática.")}
+          {doc.sections.abbreviations && (
+            <div className="nested">
+              <Abbreviations list={m.abbreviations} onChange={(abbreviations) => setMeta({ abbreviations })} />
+            </div>
+          )}
           {toggle("toc", "Sumário", "Gerado a partir dos títulos das seções, com as páginas.", true)}
         </section>
 
         {formatting}
       </div>
+    </div>
+  );
+}
+
+function Abbreviations({ list, onChange }: { list: Abbreviation[]; onChange: (list: Abbreviation[]) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  // Sempre há uma linha para digitar, que só é guardada quando preenchida.
+  const rows = list.length ? list : [{ term: "", meaning: "" }];
+  const set = (i: number, patch: Partial<Abbreviation>) => onChange(rows.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+  const focusRow = (i: number) => requestAnimationFrame(() => box.current?.querySelectorAll<HTMLInputElement>(".abbr-term")[i]?.focus());
+  const add = (at: number) => {
+    onChange([...rows.slice(0, at), { term: "", meaning: "" }, ...rows.slice(at)]);
+    focusRow(at);
+  };
+  const remove = (i: number) => {
+    onChange(rows.filter((_, j) => j !== i));
+    focusRow(Math.max(0, i - 1));
+  };
+
+  return (
+    <div className="abbr" ref={box}>
+      <div className="abbr-row" aria-hidden="true">
+        <span className="field-label">Sigla</span>
+        <span className="field-label">Significado</span>
+      </div>
+      {rows.map((a, i) => (
+        <div
+          className="abbr-row"
+          key={i}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+            e.preventDefault();
+            add(i + 1);
+          }}
+        >
+          <input className="abbr-term" aria-label={`Sigla ${i + 1}`} value={a.term} placeholder="ABNT" onChange={(e) => set(i, { term: e.target.value })} />
+          <input
+            aria-label={`Significado da sigla ${i + 1}`}
+            value={a.meaning}
+            placeholder="Associação Brasileira de Normas Técnicas"
+            onChange={(e) => set(i, { meaning: e.target.value })}
+          />
+          <button type="button" className="icon-btn" title="Remover sigla" aria-label={`Remover ${a.term || `sigla ${i + 1}`}`} onClick={() => remove(i)}>
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <button type="button" className="link-btn" onClick={() => add(rows.length)}>
+        <Plus size={12} /> adicionar sigla
+      </button>
     </div>
   );
 }
