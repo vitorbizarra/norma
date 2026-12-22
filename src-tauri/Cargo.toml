@@ -23,6 +23,7 @@ typst-pdf = "0.15.1"
 typst-svg = "0.15.1"
 typst-layout = "0.15.1"
 typst-kit = { version = "0.15.1", default-features = false, features = ["scan-fonts", "embedded-fonts"] }
+tauri-plugin-updater = "2"
 
 [profile.release]
 codegen-units = 1
