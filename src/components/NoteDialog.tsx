@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Dialog } from "./Dialog";
 
 interface Props {
   initial: string;
@@ -15,19 +16,16 @@ export function NoteDialog({ initial, editing, onSubmit, onRemove, onClose }: Pr
   useEffect(() => area.current?.focus(), []);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Nota de rodapé"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onClose();
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim()) onSubmit(text.trim());
-        }}
-      >
+    <Dialog
+      label="Nota de rodapé"
+      onClose={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim()) onSubmit(text.trim());
+      }}
+    >
         <h2>{editing ? "Editar nota de rodapé" : "Nova nota de rodapé"}</h2>
         <textarea
+          aria-label="Texto da nota"
           ref={area}
           rows={4}
           value={text}
@@ -51,7 +49,6 @@ export function NoteDialog({ initial, editing, onSubmit, onRemove, onClose }: Pr
             {editing ? "Salvar" : "Inserir"}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

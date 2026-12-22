@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatCitation, formatReference, plain, sortReferences, type CitationMode } from "../abnt/references";
 import type { Reference, Settings } from "../types";
+import { Dialog } from "./Dialog";
 
 export interface CitationValue {
   refId: string;
@@ -32,17 +33,13 @@ export function CitationDialog({ references, settings, initial, onSubmit, onRemo
   const selected = references.find((r) => r.id === refId);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Citação"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onClose();
-          if (e.key === "Enter" && selected && !(e.target instanceof HTMLButtonElement)) onSubmit({ refId, mode, page });
-        }}
-      >
+    <Dialog
+      label="Citação"
+      onClose={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && selected && !(e.target instanceof HTMLButtonElement)) onSubmit({ refId, mode, page });
+      }}
+    >
         <h2>{initial ? "Editar citação" : "Inserir citação"}</h2>
         {references.length === 0 ? (
           <>
@@ -58,7 +55,7 @@ export function CitationDialog({ references, settings, initial, onSubmit, onRemo
           </>
         ) : (
           <>
-            <input ref={search} className="search" placeholder="Buscar referência" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input ref={search} className="search" aria-label="Buscar referência" placeholder="Buscar referência" value={query} onChange={(e) => setQuery(e.target.value)} />
             <ul className="pick-list" role="listbox">
               {filtered.map((r) => (
                 <li key={r.id}>
@@ -106,7 +103,6 @@ export function CitationDialog({ references, settings, initial, onSubmit, onRemo
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 }

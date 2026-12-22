@@ -6,8 +6,8 @@
   --sidebar: #f3f3f1;
   --desk: #ededeb;
   --text: #1a1a1a;
-  --muted: #6b6b68;
-  --faint: #9d9d99;
+  --muted: #545451;
+  --faint: #5f5f5c;
   --line: #e4e4e0;
   --line-strong: #cfcfca;
   --hover: rgba(0, 0, 0, 0.04);
@@ -30,8 +30,8 @@
   --sidebar: #171718;
   --desk: #141415;
   --text: #e6e6e4;
-  --muted: #9a9a97;
-  --faint: #6c6c69;
+  --muted: #b0b0ad;
+  --faint: #9a9a97;
   --line: #2b2b2d;
   --line-strong: #3b3b3e;
   --hover: rgba(255, 255, 255, 0.04);
@@ -998,7 +998,17 @@ textarea,
 
 input:not([type="checkbox"]):focus,
 textarea:focus {
-  border-color: var(--muted);
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+}
+
+/* Nas legendas o campo fica dentro do texto: basta o cursor. */
+.fig-input.fig-input:focus {
+  box-shadow: none;
+}
+
+.modal:focus {
+  outline: none;
 }
 
 textarea {
@@ -1415,3 +1425,7 @@ input[type="checkbox"] {
   }
 }
 
+::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}

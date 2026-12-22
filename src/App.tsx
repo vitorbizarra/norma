@@ -6,6 +6,7 @@ import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, onA
 import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
+import { Dialog } from "./components/Dialog";
 import { NoteDialog } from "./components/NoteDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
@@ -242,6 +243,10 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
+      // Com um diálogo aberto, só o Esc vale.
+      if (picking && e.key === "Escape") return setPicking(false);
+      if (exportOpen && e.key === "Escape") return setExportOpen(false);
+      if (picking || citation || note) return;
       if (mod && e.key === "\\") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -266,7 +271,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doc, openCitation, openNote]);
+  }, [doc, openCitation, openNote, picking, exportOpen, citation, note]);
 
   const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
 
@@ -398,8 +403,7 @@ export default function App() {
       </main>
 
       {picking && (
-        <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setPicking(false)}>
-          <div className="modal wide" role="dialog" aria-modal="true" aria-label="Novo documento" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>
+        <Dialog label="Novo documento" wide onClose={() => setPicking(false)}>
             <div className="modal-head">
               <h2>Novo documento</h2>
               <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => setPicking(false)}>
@@ -410,8 +414,7 @@ export default function App() {
             <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
               {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
             </button>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {note && (

@@ -209,7 +209,7 @@ export function DataPanel({ doc, onChange }: Props) {
           <h2>Elementos pré-textuais</h2>
           {toggle("cover", "Capa", "Instituição, autor, título, cidade e ano.", true)}
           <div className="toggle-row is-static">
-            <input type="checkbox" checked disabled />
+            <input type="checkbox" checked disabled aria-label="Folha de rosto" />
             <span>
               <span className="toggle-label">
                 Folha de rosto<span className="req">obrigatório</span>

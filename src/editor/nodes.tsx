@@ -102,7 +102,7 @@ function Caption({ value, placeholder, onChange }: { value: string; placeholder:
     <div className="fig-caption" contentEditable={false}>
       <span className="fig-num" />
       <span className="fig-dash">–</span>
-      <input className="fig-input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input className="fig-input" aria-label={placeholder} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
@@ -113,6 +113,7 @@ function Source({ value, align, onChange }: { value: string; align: "left" | "ce
       <span>Fonte:</span>
       <input
         className="fig-input"
+        aria-label="Fonte"
         value={value}
         placeholder={`Elaborada pelo autor (${new Date().getFullYear()}).`}
         onChange={(e) => onChange(e.target.value)}

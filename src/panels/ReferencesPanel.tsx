@@ -86,11 +86,13 @@ function PeopleEditor({ label, people, onChange }: { label: string; people: Pers
       {people.map((p, i) => (
         <div className="person-row" key={i}>
           <input
+            aria-label={`Sobrenome ${i + 1}`}
             placeholder="Sobrenome"
             value={p.last}
             onChange={(e) => onChange(people.map((x, j) => (j === i ? { ...x, last: e.target.value } : x)))}
           />
           <input
+            aria-label={`Prenome ${i + 1}`}
             placeholder="Prenome"
             value={p.first}
             onChange={(e) => onChange(people.map((x, j) => (j === i ? { ...x, first: e.target.value } : x)))}
