@@ -51,6 +51,7 @@ This is the PDF Norma produces:
 - BibTeX and RIS import, from a file or pasted text. You check the list first, and duplicates are pointed out.
 - Fill in a reference from its DOI or ISBN, then review it before saving.
 - Cross-references to sections, figures and tables. The number follows its target, with links in the PDF and fields in Word.
+- Version history on your computer: versions are saved as you edit, or by name, and you can preview and restore them.
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
@@ -126,6 +127,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/editor/` | The editor and its blocks: citations, footnotes, figures, tables |
 | `src/abnt/` | Templates, references and citations |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
+| `src-tauri/src/history.rs` | Stores the version history |
 | `src-tauri/src/lookup.rs` | Queries the DOI and ISBN services |
 | `src/abnt/numbering.ts` | Numbers sections, figures and tables |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
