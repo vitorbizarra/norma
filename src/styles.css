@@ -237,10 +237,6 @@ button {
   border-top: 1px solid var(--line);
 }
 
-.sidebar-foot .side-link {
-  color: var(--muted);
-}
-
 /* ------------------------------------------------------------ Top bar */
 
 .topbar {
@@ -1429,3 +1425,30 @@ input[type="checkbox"] {
   color: var(--faint);
   opacity: 1;
 }
+
+/* Seletor de tema: claro, escuro ou o do sistema. */
+.theme-switcher {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+}
+.theme-switcher button {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+}
+.theme-switcher button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.theme-switcher button.is-active {
+  background: var(--active);
+  color: var(--text);
+}
+

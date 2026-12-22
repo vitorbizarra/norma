@@ -18,10 +18,10 @@ import { toExportModel } from "./export/model";
 import { DataPanel } from "./panels/DataPanel";
 import { PreviewPanel } from "./panels/PreviewPanel";
 import { ReferencesPanel } from "./panels/ReferencesPanel";
+import { useTheme } from "./theme";
 import type { DocSummary, NormaDoc, TemplateId } from "./types";
 
 type View = "write" | "data" | "refs" | "preview";
-type Theme = "light" | "dark";
 
 const VIEWS: [View, string][] = [
   ["write", "Escrever"],
@@ -29,10 +29,6 @@ const VIEWS: [View, string][] = [
   ["refs", "Referências"],
   ["preview", "Visualizar"],
 ];
-
-const initialTheme = (): Theme =>
-  (localStorage.getItem("norma.theme") as Theme | null) ??
-  (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
 /** Ids das referências citadas no texto. */
 function citedRefs(node: JSONContent, out = new Set<string>()): Set<string> {
@@ -50,7 +46,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<View>("write");
   const [sidebarOpen, setSidebarOpen] = useState(localStorage.getItem("norma.sidebar") !== "closed");
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [theme, setTheme] = useTheme();
   const [picking, setPicking] = useState(false);
   const [citation, setCitation] = useState<CitationState>(null);
   const [note, setNote] = useState<NoteState>(null);
@@ -65,10 +61,6 @@ export default function App() {
   const docRef = useRef(doc);
   docRef.current = doc;
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("norma.theme", theme);
-  }, [theme]);
   useEffect(() => localStorage.setItem("norma.sidebar", sidebarOpen ? "open" : "closed"), [sidebarOpen]);
   useEffect(() => {
     if (!toast) return;
@@ -306,7 +298,7 @@ export default function App() {
         onNew={() => setPicking(true)}
         onImport={() => docxInput.current?.click()}
         onDelete={remove}
-        onTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        onTheme={setTheme}
       />
 
       <main className="main">

@@ -1,19 +1,21 @@
 import { PanelLeftClose } from "lucide-react";
 import { useState } from "react";
 import { templateById } from "../abnt/templates";
+import type { ThemeChoice } from "../theme";
 import type { DocSummary } from "../types";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 interface Props {
   open: boolean;
   docs: DocSummary[];
   currentId: string | null;
-  theme: "light" | "dark";
+  theme: ThemeChoice;
   onToggle: () => void;
   onOpen: (id: string) => void;
   onNew: () => void;
   onImport: () => void;
   onDelete: (id: string) => void;
-  onTheme: () => void;
+  onTheme: (v: ThemeChoice) => void;
 }
 
 const when = (ms: number) => {
@@ -84,9 +86,7 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
       </nav>
 
       <div className="sidebar-foot">
-        <button type="button" className="side-link" onClick={onTheme}>
-          {theme === "dark" ? "Tema claro" : "Tema escuro"}
-        </button>
+        <ThemeSwitcher value={theme} onChange={onTheme} />
       </div>
     </aside>
   );
