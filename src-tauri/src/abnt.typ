@@ -338,6 +338,18 @@
     #city-year
   ])
 
+  // --------------------------------------------- Ficha catalográfica
+  // É o verso da folha de rosto: não entra na contagem (NBR 14724, 5.3), e a
+  // página seguinte é a 2.
+  if P.catalogCard != none {
+    page(align(center + bottom, image(
+      "/img/" + P.catalogCard.img,
+      width: P.catalogCard.width * 1cm,
+      height: P.catalogCard.height * 1cm,
+    )))
+    counter(page).update(2)
+  }
+
   // ---------------------------------------------- Folha de aprovação
   if P.approval != none {
     page(centered[
@@ -414,6 +426,24 @@
     page[
       #ptitle(l.title)
       #outline(title: none, target: figure.where(kind: l.kind))
+    ]
+  }
+
+  // ---------------------------------------------------- Lista de siglas
+  if P.abbreviations != none {
+    page[
+      #ptitle(P.abbreviations.title)
+      #set par(first-line-indent: 0pt, justify: false)
+      #context {
+        // A coluna acompanha a maior sigla, sem espremer os significados.
+        let widest = P.abbreviations.items.map(a => measure([#a.term]).width).fold(0pt, calc.max)
+        grid(
+          columns: (calc.min(widest, 5cm), 1fr),
+          column-gutter: 0.75cm,
+          row-gutter: lead15,
+          ..P.abbreviations.items.map(a => ([#a.term], [#a.meaning])).flatten(),
+        )
+      }
     ]
   }
 

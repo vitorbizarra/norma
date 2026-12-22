@@ -1,13 +1,16 @@
-import { RotateCcw } from "lucide-react";
+import { ImagePlus, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { useRef } from "react";
 import { buildNature, isArticle, templateById } from "../abnt/templates";
-import type { Meta, NormaDoc, Sections, Settings } from "../types";
+import { IMAGE_ACCEPT, readImage, type PickedImage } from "../images";
+import type { Abbreviation, Meta, NormaDoc, Sections, Settings } from "../types";
 
 interface Props {
   doc: NormaDoc;
   onChange: (doc: NormaDoc) => void;
+  onError: (message: string) => void;
 }
 
-export function DataPanel({ doc, onChange }: Props) {
+export function DataPanel({ doc, onChange, onError }: Props) {
   const m = doc.meta;
   const setMeta = (patch: Partial<Meta>) => {
     const meta = { ...m, ...patch };
@@ -217,6 +220,12 @@ export function DataPanel({ doc, onChange }: Props) {
               <span className="field-hint">Montada com os dados acima. A contagem das páginas começa aqui.</span>
             </span>
           </div>
+          {toggle("catalogCard", "Ficha catalográfica", "Feita pela biblioteca. Vai logo após a folha de rosto e não entra na contagem das páginas.")}
+          {doc.sections.catalogCard && (
+            <div className="nested">
+              <CatalogCard card={m.catalogCard} onChange={(catalogCard) => setMeta({ catalogCard })} onError={onError} />
+            </div>
+          )}
           {toggle("approval", "Folha de aprovação", "Data de aprovação e banca examinadora.")}
           {doc.sections.approval && (
             <div className="nested">
@@ -263,11 +272,112 @@ export function DataPanel({ doc, onChange }: Props) {
           )}
           {abstracts}
           {toggle("lists", "Listas de ilustrações e de tabelas", "Uma lista para cada tipo usado no texto (figuras, gráficos, quadros, tabelas…), antes do sumário.")}
+          {toggle("abbreviations", "Lista de siglas", "Siglas e seus significados, antes do sumário. A ordem alfabética é automática.")}
+          {doc.sections.abbreviations && (
+            <div className="nested">
+              <Abbreviations list={m.abbreviations} onChange={(abbreviations) => setMeta({ abbreviations })} />
+            </div>
+          )}
           {toggle("toc", "Sumário", "Gerado a partir dos títulos das seções, com as páginas.", true)}
         </section>
 
         {formatting}
       </div>
+    </div>
+  );
+}
+
+function CatalogCard({ card, onChange, onError }: { card: PickedImage | null; onChange: (card: PickedImage | null) => void; onError: (message: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
+  // A leitura leva um instante: grava com a função atual, para não desfazer o que foi digitado nesse meio-tempo.
+  const change = useRef(onChange);
+  change.current = onChange;
+  return (
+    <div className="card-field">
+      {card && <img src={card.src} alt="Ficha catalográfica anexada" />}
+      <div className="card-actions">
+        <button ref={pick} type="button" className="btn" onClick={() => input.current?.click()}>
+          <ImagePlus size={15} strokeWidth={1.6} /> {card ? "Trocar imagem" : "Anexar imagem"}
+        </button>
+        {card && (
+          <button type="button" className="btn" onClick={() => (onChange(null), pick.current?.focus())}>
+            <Trash2 size={15} strokeWidth={1.6} /> Remover
+          </button>
+        )}
+      </div>
+      <span className="field-hint">
+        PNG, JPG, GIF, SVG ou WebP. Se a biblioteca enviou um PDF, salve a ficha como imagem. Sem imagem, a página não aparece.
+      </span>
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        aria-label="Imagem da ficha catalográfica"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          try {
+            const image = await readImage(file);
+            // Se o documento foi trocado nesse meio-tempo, a imagem não vai para lugar nenhum.
+            if (input.current) change.current(image);
+          } catch (err) {
+            onError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+function Abbreviations({ list, onChange }: { list: Abbreviation[]; onChange: (list: Abbreviation[]) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  // Sempre há uma linha para digitar, que só é guardada quando preenchida.
+  const rows = list.length ? list : [{ term: "", meaning: "" }];
+  const set = (i: number, patch: Partial<Abbreviation>) => onChange(rows.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+  const focusRow = (i: number) => requestAnimationFrame(() => box.current?.querySelectorAll<HTMLInputElement>(".abbr-term")[i]?.focus());
+  const add = (at: number) => {
+    onChange([...rows.slice(0, at), { term: "", meaning: "" }, ...rows.slice(at)]);
+    focusRow(at);
+  };
+  const remove = (i: number) => {
+    onChange(rows.filter((_, j) => j !== i));
+    focusRow(Math.max(0, i - 1));
+  };
+
+  return (
+    <div className="abbr" ref={box}>
+      <div className="abbr-row" aria-hidden="true">
+        <span className="field-label">Sigla</span>
+        <span className="field-label">Significado</span>
+      </div>
+      {rows.map((a, i) => (
+        <div
+          className="abbr-row"
+          key={i}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+            e.preventDefault();
+            add(i + 1);
+          }}
+        >
+          <input className="abbr-term" aria-label={`Sigla ${i + 1}`} value={a.term} placeholder={i === 0 ? "ABNT" : undefined} onChange={(e) => set(i, { term: e.target.value })} />
+          <input
+            aria-label={`Significado da sigla ${i + 1}`}
+            value={a.meaning}
+            placeholder={i === 0 ? "Associação Brasileira de Normas Técnicas" : undefined}
+            onChange={(e) => set(i, { meaning: e.target.value })}
+          />
+          <button type="button" className="icon-btn" title="Remover sigla" aria-label={`Remover ${a.term || `sigla ${i + 1}`}`} onClick={() => remove(i)}>
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <button type="button" className="link-btn" onClick={() => add(rows.length)}>
+        <Plus size={12} /> adicionar sigla
+      </button>
     </div>
   );
 }

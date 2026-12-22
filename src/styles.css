@@ -1097,6 +1097,30 @@ input[type="checkbox"] {
   margin: 4px 0 10px 24px;
 }
 
+/* Ficha catalográfica anexada; o papel é branco também no tema escuro. */
+.card-field img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.card-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+/* Lista de siglas: sigla, significado e remover. */
+.abbr-row {
+  display: grid;
+  grid-template-columns: 8em 1fr 28px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .setting-row {
   display: flex;
   align-items: center;
@@ -1226,6 +1250,8 @@ input[type="checkbox"] {
 
 .preview-scroll {
   position: relative;
+  /* O painel já mantém a página lida no lugar. */
+  overflow-anchor: none;
   flex: 1;
   overflow: auto;
   padding: 32px 24px 96px;
@@ -1241,17 +1267,32 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
+/* Legível também quando há uma página por baixo. */
+.preview-status span {
+  position: relative;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+  background: var(--desk);
+}
+.preview-status span:empty {
+  display: none;
+}
+
+/* Quantas páginas couberem na largura; as colunas vazias somem, e o conjunto fica centralizado. */
 .preview-pages {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  --page: calc(21cm * var(--zoom));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--page));
+  justify-content: safe center;
+  align-items: start;
   gap: 22px;
 }
 
 .preview-page {
   /* Tamanho fixo: sem ele, as páginas fora da tela não esperam para carregar. */
   aspect-ratio: 210 / 297;
-  width: 21cm;
+  width: var(--page);
   background: #fff;
   box-shadow: var(--shadow);
 }

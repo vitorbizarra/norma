@@ -65,11 +65,13 @@ function download(bytes: Uint8Array, name: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const FILTERS = { pdf: "PDF", docx: "Documento do Word", norma: "Documento do Norma" };
+
 /** Pergunta onde salvar; devolve o caminho escolhido, ou null se cancelou. */
-async function askPath(title: string, ext: "pdf" | "docx"): Promise<string | null> {
+async function askPath(title: string, ext: keyof typeof FILTERS): Promise<string | null> {
   return save({
     defaultPath: `${safeName(title)}.${ext}`,
-    filters: [{ name: ext === "pdf" ? "PDF" : "Documento do Word", extensions: [ext] }],
+    filters: [{ name: FILTERS[ext], extensions: [ext] }],
   });
 }
 
@@ -92,6 +94,18 @@ export async function exportDocx(title: string, bytes: Uint8Array): Promise<stri
   return path;
 }
 
+/** Salva o backup do documento (.norma). */
+export async function exportBackup(title: string, text: string): Promise<string | null> {
+  if (!inTauri) {
+    download(new TextEncoder().encode(text), `${safeName(title)}.norma`, "application/json");
+    return "Downloads";
+  }
+  const path = await askPath(title, "norma");
+  if (!path) return null;
+  await invoke("write_text", { path, text });
+  return path;
+}
+
 export interface UpdateInfo {
   version: string;
   notes: string;
@@ -99,7 +113,7 @@ export interface UpdateInfo {
 
 /** Só o app instalado e assinado se atualiza. */
 export const updatesAvailable = async () => inTauri && (await invoke<boolean>("updates_available"));
-export const appVersion = () => getVersion();
+export const appVersion = async () => (inTauri ? getVersion() : "");
 export const checkUpdate = () => invoke<UpdateInfo | null>("check_update");
 export const downloadUpdate = (onProgress: (v: number) => void) =>
   invoke<void>("download_update", { progress: new Channel<number>(onProgress) });

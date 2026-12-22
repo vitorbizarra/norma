@@ -4,7 +4,8 @@ import type { JSONContent } from "@tiptap/core";
 import { kindById, LIST_ORDER } from "../abnt/illustrations";
 import { disambiguate, formatCitation, formatReference, sortReferences, type Run } from "../abnt/references";
 import { isArticle } from "../abnt/templates";
-import type { NormaDoc } from "../types";
+import { decodeImage, type PickedImage } from "../images";
+import type { Abbreviation, NormaDoc } from "../types";
 
 export type Block =
   | { t: "h"; level: number; number: string; runs: Run[]; post?: "apendice" | "anexo" }
@@ -55,12 +56,16 @@ export interface ExportModel {
   };
   pre: {
     cover: boolean;
+    /** Ficha catalográfica, com o tamanho em cm. */
+    catalogCard: { img: string; width: number; height: number } | null;
     approval: { date: string; examiners: { name: string; institution: string }[] } | null;
     dedication: string | null;
     acknowledgments: Run[][] | null;
     epigraph: { text: string; author: string } | null;
     abstracts: Abstract[];
     lists: { title: string; kind: string }[];
+    /** Lista de siglas, já em ordem alfabética. */
+    abbreviations: { title: string; items: Abbreviation[] } | null;
     toc: boolean;
   };
   body: Block[];
@@ -109,14 +114,6 @@ function inlineRuns(nodes: JSONContent[] | undefined, doc: NormaDoc): Run[] {
 }
 
 const textOf = (runs: Run[]) => runs.map((r) => r.s).join("");
-
-const MIME_EXT: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/svg+xml": "svg",
-  "image/webp": "webp",
-};
 
 /** Altura máxima de uma ilustração (19 cm), para caber na página com título e fonte. */
 const MAX_FIGURE_RATIO = 19 / 16;
@@ -252,10 +249,10 @@ function buildBlocks(doc: NormaDoc): Built {
       }
       case "figure": {
         const a = node.attrs ?? {};
-        const m = /^data:([^;]+);base64,(.*)$/s.exec(String(a.src ?? ""));
-        if (!m || !MIME_EXT[m[1]]) break;
-        const name = `img${Object.keys(images).length + 1}.${MIME_EXT[m[1]]}`;
-        images[name] = m[2];
+        const image = decodeImage(String(a.src ?? ""));
+        if (!image) break;
+        const name = `img${Object.keys(images).length + 1}.${image.ext}`;
+        images[name] = image.b64;
         const natW = Number(a.natW) || 0;
         const natH = Number(a.natH) || 0;
         out.push({
@@ -293,6 +290,26 @@ function buildBlocks(doc: NormaDoc): Built {
   return { body, post, images };
 }
 
+/** Siglas preenchidas, em ordem alfabética; sem nenhuma, a lista não vira página. */
+function abbreviationList(list: Abbreviation[]): ExportModel["pre"]["abbreviations"] {
+  const items = list
+    .map((a) => ({ term: a.term.trim(), meaning: a.meaning.trim() }))
+    .filter((a) => a.term)
+    .sort((a, b) => a.term.localeCompare(b.term, "pt-BR"));
+  return items.length ? { title: "Lista de siglas", items } : null;
+}
+
+/**
+ * Tamanho da ficha, em cm: 12,5 de largura, a medida usual das bibliotecas. A
+ * imagem bem mais alta que larga é a página inteira, e ocupa a área útil.
+ */
+function cardSize({ natW, natH }: PickedImage): { width: number; height: number } {
+  if (!natW || !natH) return { width: 12.5, height: 7.5 };
+  const ratio = natH / natW;
+  const width = ratio > 1.2 ? Math.min(16, 24 / ratio) : 12.5;
+  return { width, height: width * ratio };
+}
+
 export function toExportModel(source: NormaDoc): ExportModel {
   const doc = { ...source, references: disambiguate(source.references) };
   const m = doc.meta;
@@ -315,6 +332,12 @@ export function toExportModel(source: NormaDoc): ExportModel {
     });
 
   const { body, post, images } = buildBlocks(doc);
+  const cardImage = !article && s.catalogCard && m.catalogCard ? decodeImage(m.catalogCard.src) : null;
+  let catalogCard: ExportModel["pre"]["catalogCard"] = null;
+  if (cardImage && m.catalogCard) {
+    catalogCard = { img: `ficha.${cardImage.ext}`, ...cardSize(m.catalogCard) };
+    images[catalogCard.img] = cardImage.b64;
+  }
   const kinds = new Set([...body, ...post].flatMap((b) => (b.t === "figure" || b.t === "table" ? [b.kind] : [])));
   const lists =
     !article && s.lists ? LIST_ORDER.filter((k) => kinds.has(k)).map((k) => ({ title: kindById(k).list, kind: k })) : [];
@@ -338,6 +361,7 @@ export function toExportModel(source: NormaDoc): ExportModel {
     },
     pre: {
       cover: !article && s.cover,
+      catalogCard,
       approval:
         !article && s.approval
           ? {
@@ -352,6 +376,7 @@ export function toExportModel(source: NormaDoc): ExportModel {
       epigraph: !article && s.epigraph ? { text: or(m.epigraph, "Epígrafe."), author: m.epigraphAuthor.trim() } : null,
       abstracts,
       lists,
+      abbreviations: !article && s.abbreviations ? abbreviationList(m.abbreviations) : null,
       toc: !article && s.toc,
     },
     body,

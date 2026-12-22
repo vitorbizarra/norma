@@ -22,6 +22,7 @@ import {
   TableOfContents,
   TableRow,
   TextRun,
+  VerticalAlignSection,
   WidthType,
   type ISectionOptions,
   type ParagraphChild,
@@ -458,6 +459,22 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       );
     }
 
+    if (m.pre.abbreviations) {
+      const { title, items } = m.pre.abbreviations;
+      pre.push(preTitle(title));
+      // A coluna acompanha a maior sigla: cerca de 0,75 em por letra, mais o vão entre as colunas.
+      const widest = Math.max(...items.map((a) => a.term.length)) * m.settings.size * 0.75 * 20;
+      const hang = Math.round(Math.min(cm(5), widest)) + cm(0.75);
+      for (const a of items)
+        pre.push(
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            indent: { left: hang, hanging: hang },
+            children: [text(a.term), new TextRun({ children: [new Tab()] }), text(a.meaning)],
+          }),
+        );
+    }
+
     if (m.pre.toc) {
       pre.push(preTitle("Sumário"));
       pre.push(new TableOfContents("Sumário", { hyperlink: true, headingStyleRange: "1-5" }));
@@ -474,8 +491,28 @@ export async function buildDocx(m: ExportModel): Promise<Uint8Array> {
       footers: cityYear(),
       children: titlePage,
     });
-    if (pre.length) sections.push({ properties: { page }, headers: noHeader(), footers: noFooter(), children: pre });
-    sections.push({ properties: { page }, headers: { default: pageNumberHeader }, footers: noFooter(), children: textual });
+    // A ficha é o verso da folha de rosto: não entra na contagem, e a seção seguinte recomeça em 2.
+    const card = m.pre.catalogCard;
+    const cardImage = card && images.get(card.img);
+    if (card && cardImage) {
+      const px = (v: number) => Math.round((v / 2.54) * 96);
+      sections.push({
+        properties: { page, verticalAlign: VerticalAlignSection.BOTTOM },
+        headers: noHeader(),
+        footers: noFooter(),
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            indent: { firstLine: 0 },
+            spacing: { line: LINE_1 },
+            children: [new ImageRun({ ...cardImage, transformation: { width: px(card.width), height: px(card.height) } })],
+          }),
+        ],
+      });
+    }
+    const afterCard = card && cardImage ? { ...page, pageNumbers: { start: 2 } } : page;
+    if (pre.length) sections.push({ properties: { page: afterCard }, headers: noHeader(), footers: noFooter(), children: pre });
+    sections.push({ properties: { page: pre.length ? page : afterCard }, headers: { default: pageNumberHeader }, footers: noFooter(), children: textual });
   }
 
   const headingStyle = (level: number) => ({

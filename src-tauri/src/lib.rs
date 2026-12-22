@@ -2,7 +2,7 @@ mod typeset;
 mod updater;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -78,11 +78,20 @@ fn load_document(app: AppHandle, id: String) -> Result<Value, String> {
 #[tauri::command]
 fn save_document(app: AppHandle, id: String, doc: Value) -> Result<(), String> {
     let path = document_path(&app, &id)?;
-    let tmp = path.with_extension("json.tmp");
     let text = serde_json::to_string(&doc).map_err(|e| e.to_string())?;
-    // Grava ao lado e troca, para uma queda no meio não corromper o documento.
-    fs::write(&tmp, text).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, &path).map_err(|e| e.to_string())
+    write_and_swap(&path, &text).map_err(|e| e.to_string())
+}
+
+/// Grava ao lado e troca, para uma queda no meio não corromper o arquivo.
+fn write_and_swap(path: &Path, text: &str) -> std::io::Result<()> {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    fs::write(&tmp, text)
+        .and_then(|_| fs::rename(&tmp, path))
+        .inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })
 }
 
 #[tauri::command]
@@ -115,6 +124,12 @@ fn write_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
     fs::write(path, bytes).map_err(|e| format!("Não foi possível salvar o arquivo: {e}"))
 }
 
+/// Grava o backup (.norma) no caminho que o usuário escolheu.
+#[tauri::command]
+fn write_text(path: PathBuf, text: String) -> Result<(), String> {
+    write_and_swap(&path, &text).map_err(|e| format!("Não foi possível salvar o arquivo: {e}"))
+}
+
 pub fn run() {
     typeset::warm_up();
     tauri::Builder::default()
@@ -129,6 +144,7 @@ pub fn run() {
             render_pages,
             export_pdf,
             write_file,
+            write_text,
             updater::updates_available,
             updater::check_update,
             updater::download_update,

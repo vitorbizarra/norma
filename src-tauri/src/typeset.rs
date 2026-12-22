@@ -210,13 +210,76 @@ mod tests {
         }
     }
 
+    fn fixture(name: &str) -> serde_json::Value {
+        let path = format!("{}/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    /// Texto de cada página, na ordem em que foi diagramado.
+    fn page_texts(doc: &serde_json::Value) -> Vec<String> {
+        fn collect(frame: &typst::layout::Frame, out: &mut String) {
+            for (_, item) in frame.items() {
+                match item {
+                    typst::layout::FrameItem::Group(group) => collect(&group.frame, out),
+                    typst::layout::FrameItem::Text(text) => out.push_str(&text.text),
+                    _ => {}
+                }
+            }
+        }
+        let doc = compile_for_test(doc.to_string()).unwrap();
+        doc.pages()
+            .iter()
+            .map(|page| {
+                let mut out = String::new();
+                collect(&page.frame, &mut out);
+                out
+            })
+            .collect()
+    }
+
+    fn page_with(pages: &[String], text: &str) -> usize {
+        pages
+            .iter()
+            .position(|p| p.starts_with(text))
+            .unwrap_or_else(|| panic!("nenhuma página começa com {text}"))
+    }
+
+    /// NBR 14724: a lista de siglas vem depois da lista de tabelas e antes do sumário.
+    #[test]
+    fn abbreviations_come_before_the_toc() {
+        let mut doc = fixture("sample");
+        let pages = page_texts(&doc);
+        let list = page_with(&pages, "LISTA DE SIGLAS");
+        assert_eq!(list, page_with(&pages, "LISTA DE TABELAS") + 1);
+        assert_eq!(list + 1, page_with(&pages, "SUMÁRIO"));
+
+        doc["pre"]["abbreviations"] = serde_json::Value::Null;
+        assert_eq!(page_texts(&doc).len(), pages.len() - 1);
+    }
+
+    /// NBR 14724, 5.3: a ficha é o verso da folha de rosto e não entra na contagem.
+    #[test]
+    fn catalog_card_does_not_count_as_a_page() {
+        for name in ["sample", "edge"] {
+            let mut doc = fixture(name);
+            let with = page_texts(&doc);
+            assert_eq!(
+                with[2], "",
+                "{name}: a ficha vem logo após a folha de rosto"
+            );
+            doc["pre"]["catalogCard"] = serde_json::Value::Null;
+            let mut without = page_texts(&doc);
+            // Fora a página da ficha, nada muda: nem os números, nem o sumário.
+            without.insert(2, String::new());
+            assert_eq!(with, without, "{name}");
+        }
+    }
+
     /// Entrelinha 1,5 em 12 pt: 20,7 pt de uma linha à outra. Nos 24,7 cm úteis cabem 34
     /// (a última não precisa do espaço abaixo); com entrelinha menor caberiam mais.
     #[test]
     fn one_and_a_half_line_spacing() {
-        let path = format!("{}/fixtures/template-tcc.json", env!("CARGO_MANIFEST_DIR"));
-        let base: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let base = fixture("template-tcc");
         let pages = |font: &str, lines: usize| {
             let mut doc = base.clone();
             doc["settings"]["font"] = font.into();

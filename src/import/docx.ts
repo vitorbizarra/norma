@@ -76,11 +76,14 @@ function dropPrefix(el: Element, n: number) {
 
 const IMAGE_TYPES = /^data:image\/(png|jpeg|gif|svg\+xml|webp);base64,/;
 
-/** Texto até o próximo título (h1–h6), removendo os elementos do caminho. */
-function takeUntilHeading(start: Element): Element[] {
+/** Elementos que vêm em volta do resumo, muitas vezes com o título em parágrafo comum, sem estilo de título. */
+const FRONT_TITLES = ["resumo", "abstract", "resumen", "resume", "agradecimentos", "dedicatoria", "epigrafe"];
+
+/** Texto até o próximo título (h1–h6, ou parágrafo com um dos nomes em `stops`), removendo os elementos do caminho. */
+function takeUntilHeading(start: Element, stops: string[] = []): Element[] {
   const taken: Element[] = [];
   let el = start.nextElementSibling;
-  while (el && !/^H[1-6]$/.test(el.tagName)) {
+  while (el && !/^H[1-6]$/.test(el.tagName) && !(el.tagName === "P" && stops.includes(norm(el.textContent ?? "")))) {
     const next = el.nextElementSibling;
     taken.push(el);
     el.remove();
@@ -148,7 +151,7 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
     const t = clean(el.textContent);
     if (el.tagName === "P" && (/\.{4,}\s*\d+$/.test(t) || /\t\d+$/.test(el.textContent ?? ""))) el.remove();
   }
-  for (const name of [["sumario"], ["lista de figuras", "lista de ilustracoes", "lista de tabelas", "lista de quadros", "lista de graficos"]]) {
+  for (const name of [["sumario"], ["lista de figuras", "lista de ilustracoes", "lista de tabelas", "lista de quadros", "lista de graficos", "lista de siglas", "lista de abreviaturas", "lista de abreviaturas e siglas"]]) {
     let title: Element | null;
     while ((title = findTitle(root, name))) {
       takeUntilHeading(title);
@@ -160,7 +163,7 @@ export async function importDocx(file: ArrayBuffer, fileName: string): Promise<I
   const abstractFrom = (names: string[], label: RegExp): { text: string; keywords: string } | null => {
     const title = findTitle(root, names);
     if (!title) return null;
-    const parts = takeUntilHeading(title).map((e) => clean(e.textContent)).filter(Boolean);
+    const parts = takeUntilHeading(title, FRONT_TITLES).map((e) => clean(e.textContent)).filter(Boolean);
     title.remove();
     let keywords = "";
     const text = parts

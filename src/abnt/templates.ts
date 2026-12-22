@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
-import type { Meta, NormaDoc, Sections, TemplateId } from "../types";
+import type { Meta, NormaDoc, Sections, Settings, TemplateId } from "../types";
 
 interface Template {
   id: TemplateId;
@@ -16,6 +16,7 @@ interface Template {
 
 const ALL: Sections = {
   cover: true,
+  catalogCard: false,
   approval: true,
   dedication: false,
   acknowledgments: true,
@@ -23,6 +24,7 @@ const ALL: Sections = {
   abstractPt: true,
   abstractEn: true,
   lists: true,
+  abbreviations: false,
   toc: true,
 };
 
@@ -106,6 +108,7 @@ export const TEMPLATES: Template[] = [
     degreeHint: "",
     sections: {
       cover: true,
+      catalogCard: false,
       approval: false,
       dedication: false,
       acknowledgments: false,
@@ -113,6 +116,7 @@ export const TEMPLATES: Template[] = [
       abstractPt: false,
       abstractEn: false,
       lists: true,
+      abbreviations: false,
       toc: true,
     },
     chapters: [
@@ -130,6 +134,7 @@ export const TEMPLATES: Template[] = [
     degreeHint: "",
     sections: {
       cover: false,
+      catalogCard: false,
       approval: false,
       dedication: false,
       acknowledgments: false,
@@ -137,6 +142,7 @@ export const TEMPLATES: Template[] = [
       abstractPt: true,
       abstractEn: true,
       lists: false,
+      abbreviations: false,
       toc: false,
     },
     chapters: [
@@ -171,7 +177,7 @@ const paragraph = (text: string): JSONContent => ({ type: "paragraph", content: 
 
 export const isArticle = (doc: { template: TemplateId }) => templateById(doc.template).layout === "article";
 
-function emptyMeta(): Meta {
+export function emptyMeta(): Meta {
   return {
     institution: "",
     course: "",
@@ -201,14 +207,19 @@ function emptyMeta(): Meta {
       { name: "", institution: "" },
       { name: "", institution: "" },
     ],
+    abbreviations: [],
+    catalogCard: null,
   };
 }
+
+const DEFAULT_SETTINGS: Settings = { font: "times", size: 12, small: 10, indent: 1.25, citationStyle: "2023" };
 
 /** Completa documentos salvos por versões anteriores com os campos novos. */
 export function normalizeDoc(doc: NormaDoc): NormaDoc {
   const tpl = templateById(doc.template);
   return {
     ...doc,
+    settings: { ...DEFAULT_SETTINGS, ...doc.settings },
     meta: { ...emptyMeta(), ...doc.meta },
     sections: { ...tpl.sections, ...doc.sections },
     references: doc.references.map((r) => ({ ...r, raw: r.raw ?? "" })),
@@ -231,7 +242,7 @@ export function newDocument(template: TemplateId, body?: JSONContent): NormaDoc 
     template,
     createdAt: now,
     updatedAt: now,
-    settings: { font: "times", size: 12, small: 10, indent: 1.25, citationStyle: "2023" },
+    settings: { ...DEFAULT_SETTINGS },
     meta,
     sections: { ...tpl.sections },
     body: body ?? { type: "doc", content },

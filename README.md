@@ -40,6 +40,8 @@ This is the PDF Norma produces:
 **Writing**
 - Templates for undergraduate final papers, specialization monographs, master's dissertations, doctoral theses, course assignments and scientific articles (NBR 6022).
 - Five section levels (NBR 6024), long quotations, footnotes, lists, appendices and annexes.
+- Library catalog card (ficha catalográfica), attached as an image after the title page and left out of the page count.
+- List of abbreviations, put in alphabetical order for you.
 - Figures, charts, photos, maps, diagrams, flowcharts, tables and *quadros* (text tables), each kind with its own numbering, caption and source.
 - The choices ABNT tolerates: Times New Roman or Arial, 12 or 11 pt text, and the 2023 or 2002 citation style.
 - Find and replace in the text, footnotes, captions and sources.
@@ -49,9 +51,10 @@ This is the PDF Norma produces:
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
-- Page preview and PDF from the same engine, so they match.
+- Page preview and PDF from the same engine, so they match. Zoom out and the pages sit side by side.
 - DOCX export with Word's own heading styles, table of contents, captions and footnotes.
 - DOCX import, so you can continue a work you have already started.
+- Backup to a single `.norma` file, images and references included. It always opens as a copy and leaves your other documents alone.
 - Autosave, with documents stored only on your computer.
 - Updates from inside the app: it tells you about a new version and installs it when you ask.
 
@@ -101,9 +104,9 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 | `Ctrl+Shift+C` | Insert a citation |
 | `Ctrl+Alt+F` | Insert a footnote |
 | `Ctrl+Enter` | Page break |
-| `Ctrl+O` | Open a `.docx` |
+| `Ctrl+O` | Open a `.docx` or a `.norma` backup |
 | `Ctrl+\` | Show or hide the sidebar |
-| `Ctrl` with `+`, `-` or `0` | Zoom |
+| `Ctrl` with `+`, `-`, `0` or the mouse wheel | Zoom |
 
 ## How it works
 
@@ -120,6 +123,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/abnt/` | Templates, references and citations |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
 | `src/export/docx.ts` | Writes the DOCX |
+| `src/backup.ts` | Writes and checks the `.norma` backup |
 | `src/import/docx.ts` | Reads an existing DOCX |
 | `src-tauri/src/abnt.typ` | The ABNT layout, in Typst. It reads the text as data, never as markup |
 | `src-tauri/src/typeset.rs` | Runs Typst and returns the PDF and preview pages |

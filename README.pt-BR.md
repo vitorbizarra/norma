@@ -40,6 +40,8 @@ Este é o PDF que o Norma gera:
 **Escrita**
 - Modelos de TCC, monografia de especialização, dissertação, tese, trabalho de disciplina e artigo científico (NBR 6022).
 - Cinco níveis de seção (NBR 6024), citação longa, notas de rodapé, listas, apêndices e anexos.
+- Ficha catalográfica da biblioteca, anexada como imagem após a folha de rosto e fora da contagem das páginas.
+- Lista de siglas, com a ordem alfabética automática.
 - Figura, gráfico, fotografia, mapa, esquema, fluxograma, tabela e quadro, cada tipo com numeração, título e fonte.
 - As opções que a ABNT tolera: Times New Roman ou Arial, texto em 12 ou 11 pt e citações no estilo de 2023 ou de 2002.
 - Localizar e substituir no texto, nas notas de rodapé, nas legendas e nas fontes.
@@ -49,9 +51,10 @@ Este é o PDF que o Norma gera:
 - Citações ligadas à lista de referências. Obras do mesmo autor no mesmo ano viram 2020a e 2020b.
 
 **Arquivos**
-- Prévia das páginas e PDF feitos pelo mesmo motor, então são iguais.
+- Prévia das páginas e PDF feitos pelo mesmo motor, então são iguais. Ao diminuir o zoom, as páginas ficam lado a lado.
 - Exportação em DOCX com os títulos, o sumário, as legendas e as notas do próprio Word.
 - Importação de DOCX, para continuar um trabalho já começado.
+- Backup em um único arquivo `.norma`, com imagens e referências. Ele sempre abre como cópia, sem mexer nos outros documentos.
 - Salvamento automático, com os documentos guardados só no seu computador.
 - Atualização dentro do app: ele avisa quando há versão nova e instala quando você pedir.
 
@@ -101,9 +104,9 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 | `Ctrl+Shift+C` | Inserir citação |
 | `Ctrl+Alt+F` | Inserir nota de rodapé |
 | `Ctrl+Enter` | Quebra de página |
-| `Ctrl+O` | Abrir um `.docx` |
+| `Ctrl+O` | Abrir um `.docx` ou um backup `.norma` |
 | `Ctrl+\` | Mostrar ou esconder o menu lateral |
-| `Ctrl` com `+`, `-` ou `0` | Zoom |
+| `Ctrl` com `+`, `-`, `0` ou a roda do mouse | Zoom |
 
 ## Como funciona
 
@@ -120,6 +123,7 @@ O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tipta
 | `src/abnt/` | Modelos, referências e citações |
 | `src/export/model.ts` | Converte o documento no modelo usado pelo PDF e pelo DOCX |
 | `src/export/docx.ts` | Escreve o DOCX |
+| `src/backup.ts` | Escreve e confere o backup `.norma` |
 | `src/import/docx.ts` | Lê um DOCX existente |
 | `src-tauri/src/abnt.typ` | O layout ABNT, em Typst. Ele lê o texto como dado, nunca como marcação |
 | `src-tauri/src/typeset.rs` | Executa o Typst e devolve o PDF e as páginas da prévia |
