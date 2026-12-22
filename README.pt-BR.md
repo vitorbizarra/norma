@@ -54,6 +54,7 @@ Este é o PDF que o Norma gera:
 - Prévia das páginas e PDF feitos pelo mesmo motor, então são iguais.
 - Exportação em DOCX com os títulos, o sumário, as legendas e as notas do próprio Word.
 - Importação de DOCX, para continuar um trabalho já começado.
+- Backup em um único arquivo `.norma`, com imagens e referências. Ele sempre abre como cópia, sem mexer nos outros documentos.
 - Salvamento automático, com os documentos guardados só no seu computador.
 - Atualização dentro do app: ele avisa quando há versão nova e instala quando você pedir.
 
@@ -103,7 +104,7 @@ Para gerar o instalador, use `npm run tauri build`. A primeira compilação demo
 | `Ctrl+Shift+C` | Inserir citação |
 | `Ctrl+Alt+F` | Inserir nota de rodapé |
 | `Ctrl+Enter` | Quebra de página |
-| `Ctrl+O` | Abrir um `.docx` |
+| `Ctrl+O` | Abrir um `.docx` ou um backup `.norma` |
 | `Ctrl+\` | Mostrar ou esconder o menu lateral |
 | `Ctrl` com `+`, `-` ou `0` | Zoom |
 
@@ -122,6 +123,7 @@ O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tipta
 | `src/abnt/` | Modelos, referências e citações |
 | `src/export/model.ts` | Converte o documento no modelo usado pelo PDF e pelo DOCX |
 | `src/export/docx.ts` | Escreve o DOCX |
+| `src/backup.ts` | Escreve e confere o backup `.norma` |
 | `src/import/docx.ts` | Lê um DOCX existente |
 | `src-tauri/src/abnt.typ` | O layout ABNT, em Typst. Ele lê o texto como dado, nunca como marcação |
 | `src-tauri/src/typeset.rs` | Executa o Typst e devolve o PDF e as páginas da prévia |

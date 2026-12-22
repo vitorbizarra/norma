@@ -1,13 +1,15 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
-import { BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { deleteDocument, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
+import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, listDocuments, loadDocument, onAppClose, saveDocument } from "./api";
 import { disambiguate } from "./abnt/references";
 import { isArticle, newDocument, normalizeDoc } from "./abnt/templates";
+import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
+import { NewerFileDialog } from "./components/NewerFileDialog";
 import { NoteDialog } from "./components/NoteDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
@@ -55,7 +57,9 @@ export default function App() {
   const [note, setNote] = useState<NoteState>(null);
   const [find, setFind] = useState<FindRequest | null>(null);
   const [importing, setImporting] = useState(false);
-  const docxInput = useRef<HTMLInputElement>(null);
+  /** Versão do Norma que criou o backup recusado por ser mais novo. */
+  const [newerFile, setNewerFile] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [zoom, setZoom] = useState(1);
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
@@ -237,21 +241,27 @@ export default function App() {
   // A busca é do documento aberto: ao trocar, ela fecha.
   useEffect(() => setFind(null), [doc?.id]);
 
-  // Abrir um .docx: vira um documento novo do Norma.
+  // Abrir um .docx ou um backup .norma: vira sempre um documento novo do Norma.
   const importFile = async (file: File) => {
     flush();
     setImporting(true);
     try {
-      const { importDocx } = await import("./import/docx");
-      const { doc: d, notes } = await importDocx(await file.arrayBuffer(), file.name);
+      const backup = /\.norma$/i.test(file.name);
+      const { doc: d, notes } = backup
+        ? { doc: parseBackup(await file.text()), notes: [] }
+        : await (await import("./import/docx")).importDocx(await file.arrayBuffer(), file.name);
       await saveDocument(d);
       setDocs((list) => [{ id: d.id, title: d.meta.title, template: d.template, updatedAt: d.updatedAt }, ...list]);
       setDoc(d);
       localStorage.setItem("norma.last", d.id);
       setPicking(false);
       setView("write");
-      setToast({ text: ["Documento importado.", ...notes].join(" ") });
+      setToast({ text: [backup ? "Backup aberto como um documento novo." : "Documento importado.", ...notes].join(" ") });
     } catch (e) {
+      if (e instanceof NewerBackupError) {
+        setPicking(false);
+        return setNewerFile(e.app);
+      }
       setToast({ text: `Não foi possível abrir o arquivo: ${e instanceof Error ? e.message : e}`, error: true });
     } finally {
       setImporting(false);
@@ -264,7 +274,7 @@ export default function App() {
       // Com um diálogo aberto, só o Esc vale.
       if (picking && e.key === "Escape") return setPicking(false);
       if (exportOpen && e.key === "Escape") return setExportOpen(false);
-      if (picking || citation || note || updatesOpen) return;
+      if (picking || citation || note || updatesOpen || newerFile !== null) return;
       if (mod && e.key === "\\") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -280,7 +290,7 @@ export default function App() {
         if (doc) openFind(e.key.toLowerCase() === "h");
       } else if (mod && e.key.toLowerCase() === "o" && !e.shiftKey && !e.altKey) {
         e.preventDefault();
-        docxInput.current?.click();
+        fileInput.current?.click();
       } else if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)));
@@ -293,15 +303,20 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doc, openCitation, openNote, openFind, picking, exportOpen, citation, note, updatesOpen]);
+  }, [doc, openCitation, openNote, openFind, picking, exportOpen, citation, note, updatesOpen, newerFile]);
 
   const model = useMemo(() => (doc && view === "preview" ? toExportModel(doc) : null), [doc, view]);
 
-  const runExport = async (kind: "pdf" | "docx") => {
+  const runExport = async (kind: "pdf" | "docx" | "norma") => {
     if (!doc) return;
     setExportOpen(false);
     flush();
     try {
+      if (kind === "norma") {
+        const path = await exportBackup(doc.meta.title, serializeBackup(doc, await appVersion()));
+        if (path) setToast({ text: `Backup salvo em ${path}` });
+        return;
+      }
       const m = toExportModel(doc);
       const path = kind === "pdf" ? await exportPdf(m) : await exportDocx(m.meta.title, await (await import("./export/docx")).buildDocx(m));
       if (path)
@@ -312,7 +327,7 @@ export default function App() {
               : `PDF salvo em ${path}`,
         });
     } catch (e) {
-      setToast({ text: String(e), error: true });
+      setToast({ text: e instanceof Error ? e.message : String(e), error: true });
     }
   };
 
@@ -326,7 +341,7 @@ export default function App() {
         onToggle={() => setSidebarOpen(false)}
         onOpen={open}
         onNew={() => setPicking(true)}
-        onImport={() => docxInput.current?.click()}
+        onImport={() => fileInput.current?.click()}
         onDelete={remove}
         onTheme={setTheme}
         version={updates.version}
@@ -386,6 +401,13 @@ export default function App() {
                           <span>Para continuar no Word</span>
                         </span>
                       </button>
+                      <button type="button" role="menuitem" onClick={() => runExport("norma")}>
+                        <Archive size={16} strokeWidth={1.6} />
+                        <span className="menu-text">
+                          <strong>Backup (.norma)</strong>
+                          <span>Para guardar ou abrir em outro Norma</span>
+                        </span>
+                      </button>
                     </div>
                   </>
                 )}
@@ -419,8 +441,8 @@ export default function App() {
               <h1>Novo documento</h1>
               <p>Escolha o tipo de trabalho. A formatação segue a ABNT.</p>
               <TemplatePicker onPick={create} />
-              <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
-                <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
+              <button type="button" className="import-link" onClick={() => fileInput.current?.click()} disabled={importing}>
+                <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx) ou do Norma (.norma)"}
               </button>
             </div>
           </div>
@@ -442,8 +464,8 @@ export default function App() {
               </button>
             </div>
             <TemplatePicker onPick={create} />
-            <button type="button" className="import-link" onClick={() => docxInput.current?.click()} disabled={importing}>
-              <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx)"}
+            <button type="button" className="import-link" onClick={() => fileInput.current?.click()} disabled={importing}>
+              <FolderOpen size={15} strokeWidth={1.6} /> {importing ? "Abrindo…" : "Abrir um arquivo do Word (.docx) ou do Norma (.norma)"}
             </button>
         </Dialog>
       )}
@@ -459,9 +481,9 @@ export default function App() {
       )}
 
       <input
-        ref={docxInput}
+        ref={fileInput}
         type="file"
-        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        accept=".docx,.norma,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -485,6 +507,13 @@ export default function App() {
         />
       )}
 
+      {newerFile !== null && (
+        <NewerFileDialog
+          app={newerFile}
+          onUpdate={updates.version ? () => (setNewerFile(null), setUpdatesOpen(true)) : undefined}
+          onClose={() => setNewerFile(null)}
+        />
+      )}
       {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
       {updates.found && !updatesOpen && !noticeClosed && (
         <div className="update-notice" role="status">
