@@ -52,7 +52,7 @@ This is the PDF Norma produces:
 - Fill in a reference from its DOI or ISBN, then review it before saving.
 - Cross-references to sections, figures and tables. The number follows its target, with links in the PDF and fields in Word.
 - Version history on your computer: versions are saved as you edit, or by name, and you can preview and restore them.
-- Read-only access for AI assistants through MCP, off until you turn it on and limited to the documents you allow.
+- Access for AI assistants through MCP, off until you turn it on and limited to the documents you allow. They read the work and, if you let them, suggest changes that only go in when you accept them.
 - Citations linked to the reference list. Works by the same author in the same year become 2020a and 2020b.
 
 **Files**
@@ -117,6 +117,13 @@ Norma has a [Model Context Protocol](https://modelcontextprotocol.io) server for
 | `check_document` | Points out missing sources, broken citations and empty fields |
 | `lookup_reference` | Looks up a DOI or ISBN |
 | `render_pages` | Shows up to 4 pages as images |
+| `edit_text` | Suggests replacing an excerpt |
+| `insert_content` | Suggests new paragraphs, headings, lists, tables, citations and cross-references |
+| `update_metadata` | Suggests changes to the abstract, keywords, abbreviations and cover data |
+| `add_references` | Suggests references by fields, BibTeX, RIS, DOI or ISBN |
+| `list_suggestions` | Tells which suggestions were accepted, refused or still wait |
+
+The tools that suggest changes need "Pode sugerir mudanças", which starts turned off, and only work on the document open on screen. Each suggestion shows up beside the text for you to accept or refuse. Norma saves a version in the history before the first one you accept, and `Ctrl+Z` also undoes changes to the text. Suggestions still waiting are dropped when you close Norma.
 
 ### Shortcuts
 

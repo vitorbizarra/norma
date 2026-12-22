@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Editor as TEditor } from "@tiptap/react";
 import { Archive, BookMarked, ClipboardList, Download, Eye, FileText, FileType, FolderOpen, History, Minus, PanelLeftOpen, PenLine, Plus, X, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { appVersion, deleteDocument, exportBackup, exportDocx, exportPdf, inTauri, listDocuments, loadDocument, onAppClose, saveDocument, saveVersion } from "./api";
 import { anchorLabels, numberItems } from "./abnt/numbering";
 import { disambiguate } from "./abnt/references";
@@ -10,6 +10,7 @@ import { NewerBackupError, parseBackup, serializeBackup } from "./backup";
 import { CitationDialog, type CitationValue } from "./components/CitationDialog";
 import { CrossrefDialog } from "./components/CrossrefDialog";
 import { AssistantsDialog } from "./components/AssistantsDialog";
+import { clientName, SuggestionsPanel } from "./components/SuggestionsPanel";
 import { HistoryDialog } from "./components/HistoryDialog";
 import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
@@ -183,6 +184,8 @@ export default function App() {
         saveVersion(before).catch((e) => setToast({ text: `Não foi possível guardar a versão no histórico: ${e}`, error: true }));
       }
       const d = { ...next, updatedAt: Date.now() };
+      // Já vale para a próxima alteração, mesmo antes de a tela redesenhar.
+      docRef.current = d;
       setDoc(d);
       setDocs((list) => {
         const s: DocSummary = { id: d.id, title: d.meta.title, template: d.template, updatedAt: d.updatedAt };
@@ -233,6 +236,54 @@ export default function App() {
     setToast({ text: "Versão restaurada. A anterior está no histórico." });
   };
 
+  // Sugestões de um assistente: só entram no documento quando a pessoa aceita.
+  const { suggestions } = assistants;
+  const allSuggestions = useSyncExternalStore(suggestions.subscribe, suggestions.get);
+  const waiting = useMemo(() => allSuggestions.filter((s) => s.doc === doc?.id && s.status === "pending"), [allSuggestions, doc?.id]);
+  const [reviewing, setReviewing] = useState(true);
+  const [deciding, setDeciding] = useState(false);
+  /** O histórico já guardou o documento como estava antes da leva atual de sugestões. */
+  const batchSaved = useRef(false);
+  const onEditor = useCallback(
+    (e: TEditor | null) => {
+      setEditor(e);
+      suggestions.attach(docRef.current?.id ?? "", e);
+    },
+    [suggestions],
+  );
+  useEffect(() => {
+    if (waiting.length) return;
+    batchSaved.current = false;
+    // A próxima leva volta a abrir o painel.
+    setReviewing(true);
+  }, [waiting.length]);
+  useEffect(() => {
+    batchSaved.current = false;
+  }, [doc?.id]);
+
+  const acceptSuggestions = async (ids: string[]) => {
+    if (!doc || deciding) return;
+    const { id } = doc;
+    setDeciding(true);
+    try {
+      if (!batchSaved.current) {
+        await keepVersion("");
+        batchSaved.current = true;
+      }
+      // Enquanto o histórico gravava, a pessoa pode ter aberto outro documento.
+      if (docRef.current?.id !== id) return;
+      const host = { doc: () => docRef.current!, update };
+      const problems = ids.map((s) => suggestions.accept(s, host)).filter(Boolean);
+      const done = ids.length - problems.length;
+      if (problems.length === 1 && !done) setToast({ text: problems[0], error: true });
+      else if (problems.length) setToast({ text: `${done} de ${ids.length} sugestões aceitas. ${[...new Set(problems)].join(" ")}`, error: true });
+    } catch (e) {
+      setToast({ text: `Não foi possível aceitar: ${e instanceof Error ? e.message : e}`, error: true });
+    } finally {
+      setDeciding(false);
+    }
+  };
+
   const remove = async (id: string) => {
     if (pending.current?.id === id) pending.current = null;
     try {
@@ -240,6 +291,7 @@ export default function App() {
     } catch (e) {
       return setToast({ text: `Não foi possível excluir: ${e}`, error: true });
     }
+    suggestions.forget(id);
     if (docRef.current?.id === id) setDoc(null);
     setDocs((list) => list.filter((d) => d.id !== id));
   };
@@ -466,6 +518,11 @@ export default function App() {
                   </button>
                 </div>
               )}
+              {waiting.length > 0 && !reviewing && (
+                <button type="button" className="btn" onClick={() => setReviewing(true)}>
+                  {waiting.length} {waiting.length === 1 ? "sugestão" : "sugestões"}
+                </button>
+              )}
               {inTauri && (
                 <button type="button" className="icon-btn" title="Histórico de versões" aria-label="Histórico de versões" onClick={() => setHistoryOpen(true)}>
                   <History size={16} strokeWidth={1.7} />
@@ -518,7 +575,7 @@ export default function App() {
             zoom={zoom.write}
             article={isArticle(doc)}
             onChange={onBodyChange}
-            onEditor={setEditor}
+            onEditor={onEditor}
             onInsertCitation={openCitation}
             onInsertFootnote={openNote}
             onInsertCrossref={openCrossref}
@@ -547,6 +604,27 @@ export default function App() {
           model && <PreviewPanel model={model} zoom={zoom.preview} />
         )}
       </main>
+      {doc && waiting.length > 0 && reviewing && (
+        <SuggestionsPanel
+          key={doc.id}
+          suggestions={waiting}
+          doc={doc}
+          busy={deciding}
+          onAccept={acceptSuggestions}
+          onRefuse={suggestions.refuse}
+          onReveal={(s) => {
+            setView("write");
+            // Espera o editor aparecer para poder rolar até o ponto.
+            requestAnimationFrame(() => {
+              if (!suggestions.reveal(s)) setToast({ text: "Esse trecho mudou e não foi encontrado.", error: true });
+            });
+          }}
+          onClose={() => setReviewing(false)}
+        />
+      )}
+      <span className="sr-only" role="status">
+        {waiting.length > 0 && `${waiting.length === 1 ? "1 sugestão" : `${waiting.length} sugestões`} de ${clientName(waiting[waiting.length - 1])} para revisar.`}
+      </span>
 
       {picking && (
         <Dialog label="Novo documento" wide onClose={() => setPicking(false)}>

@@ -16,6 +16,8 @@ interface Props {
 
 const QUESTIONS = ["O que falta no meu trabalho no Norma?", "Leia a introdução do meu trabalho no Norma e aponte o que está confuso.", "Quais referências do meu trabalho no Norma não foram citadas?"];
 
+const SUGGEST = "Sugira correções de português para a introdução do meu trabalho no Norma.";
+
 type Step = "idle" | "opening" | "opened" | "missing" | "failed";
 
 /** Conecta um assistente de IA em três passos: escolher os documentos, conectar e perguntar. */
@@ -64,7 +66,7 @@ export function AssistantsDialog({ assistants: a, docs, current, onClose }: Prop
           <X size={16} />
         </button>
       </div>
-      <p className="update-text">Converse com um assistente, como o Claude ou o ChatGPT, sobre o seu trabalho. Ele lê o texto, aponta o que falta e vê as páginas, mas não altera nada.</p>
+      <p className="update-text">Converse com um assistente, como o Claude ou o ChatGPT, sobre o seu trabalho. Ele lê o texto, aponta o que falta e vê as páginas. Se você permitir, também sugere mudanças, e nada entra sem você aceitar.</p>
       <p className="muted update-text">
         O que ele lê é enviado ao serviço de IA. Confira se a sua universidade permite e não libere dados de outras pessoas sem autorização.
       </p>
@@ -175,9 +177,17 @@ export function AssistantsDialog({ assistants: a, docs, current, onClose }: Prop
         </span>
       </label>
 
+      <label className="assist-toggle">
+        <input type="checkbox" checked={a.suggest} onChange={(e) => a.setSuggest(e.target.checked)} />
+        <span>
+          Pode sugerir mudanças
+          <span className="field-hint">As sugestões aparecem ao lado do texto aberto, para você aceitar ou recusar. Muitas universidades pedem para declarar o uso de IA: confira a regra da sua.</span>
+        </span>
+      </label>
+
       <h3 className="assist-title">3. Pergunte</h3>
       <ul className="assist-questions">
-        {QUESTIONS.map((q) => (
+        {[...QUESTIONS, ...(a.suggest ? [SUGGEST] : [])].map((q) => (
           <li key={q}>
             <span>{q}</span>
             <button type="button" className="icon-btn" aria-label={`Copiar a pergunta: ${q}`} title="Copiar" onClick={(e) => copy(q, e.currentTarget.previousElementSibling)}>

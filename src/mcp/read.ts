@@ -5,6 +5,7 @@ import { anchorLabels, headingLevel, MISSING_TARGET, numberItems, type Numbered 
 import { disambiguate, formatCitation, formatReference, plain, sortReferences } from "../abnt/references";
 import { isArticle, templateById } from "../abnt/templates";
 import type { NormaDoc } from "../types";
+import { referenceKey } from "./write";
 
 interface Section {
   id: string;
@@ -251,7 +252,7 @@ export class Reader {
   references(): string {
     const cited = this.cited();
     const times = (n: number) => (n === 0 ? "não citada" : n === 1 ? "citada 1 vez" : `citada ${n} vezes`);
-    const list = sortReferences(this.doc.references).map((r) => `- ${plain(formatReference(r))} (${times(cited.get(r.id) ?? 0)})`);
+    const list = sortReferences(this.doc.references).map((r) => `- [@${referenceKey(r.id, this.doc.references)}] ${plain(formatReference(r))} (${times(cited.get(r.id) ?? 0)})`);
     return list.join("\n") || "Nenhuma referência.";
   }
 

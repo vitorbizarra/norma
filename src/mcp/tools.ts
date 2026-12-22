@@ -7,12 +7,19 @@ import { toExportModel } from "../export/model";
 import { parseCode, readLookup } from "../import/lookup";
 import type { DocSummary, NormaDoc } from "../types";
 import { Reader } from "./read";
+import type { Change, Status, Suggestions } from "./suggestions";
+import { addReferences, editText, insertContent, reason, referenceKey, updateMetadata } from "./write";
 
 /** O que as tools podem ver. */
 export interface Access {
   documents: () => DocSummary[];
   /** O documento como está na tela, com o que ainda não foi salvo. */
   load: (id: string) => Promise<NormaDoc>;
+  suggestions: Suggestions;
+  /** A pessoa deixou os assistentes sugerirem mudanças. */
+  canSuggest: () => boolean;
+  /** Quem está pedindo. */
+  client: string;
 }
 
 type Args = Record<string, unknown>;
@@ -41,6 +48,26 @@ const reader = async (args: Args, access: Access) => new Reader(await open(args,
 
 /** Tamanho máximo de uma leitura, em caracteres. */
 const MAX_TEXT = 30_000;
+
+const STATUS: Record<Status, string> = {
+  pending: "espera a decisão da pessoa",
+  accepted: "aceita, já está no documento",
+  refused: "recusada pela pessoa",
+  stale: "descartada, porque o texto mudou antes da decisão",
+};
+const KINDS: Record<Change["kind"], string> = { text: "troca de trecho", insert: "conteúdo novo", meta: "dados do trabalho", refs: "referências" };
+
+/** Documento liberado, aberto na tela e com permissão de sugerir. */
+async function writable(args: Args, access: Access) {
+  const doc = await open(args, access);
+  if (!access.canSuggest()) throw new Error('A pessoa não permitiu sugestões. Peça para ela marcar "Pode sugerir mudanças" em "Assistentes de IA", no menu lateral do Norma.');
+  const editor = access.suggestions.open(doc.id);
+  return { doc, editor, references: [...doc.references, ...access.suggestions.waitingRefs(doc.id)] };
+}
+function suggest(args: Args, access: Access, doc: NormaDoc, change: Change, extra = ""): ToolReply {
+  const { id } = access.suggestions.add(doc.id, access.client, reason(args), change);
+  return text(`Sugestão ${id} enviada. Ela ainda não está no documento: a pessoa vai aceitar ou recusar no Norma. Veja o resultado em list_suggestions.${extra}`);
+}
 
 const TOOLS = new Map<string, (args: Args, access: Access) => Promise<ToolReply>>([
   [
@@ -78,6 +105,53 @@ const TOOLS = new Map<string, (args: Args, access: Access) => Promise<ToolReply>
       const { kind, value } = parseCode(str(args, "code"));
       const { ref, notes } = readLookup(await lookupWork(kind, value));
       return text(`${plain(formatReference(ref))}\n\n${["Não foi salva. Confira os dados", ...notes].join("; ")}.`);
+    },
+  ],
+  [
+    "edit_text",
+    async (args, access) => {
+      const { doc, editor } = await writable(args, access);
+      return suggest(args, access, doc, editText(args, editor));
+    },
+  ],
+  [
+    "insert_content",
+    async (args, access) => {
+      const { doc, editor, references } = await writable(args, access);
+      return suggest(args, access, doc, insertContent(args, editor, references));
+    },
+  ],
+  [
+    "update_metadata",
+    async (args, access) => {
+      const { doc } = await writable(args, access);
+      return suggest(args, access, doc, updateMetadata(args, doc));
+    },
+  ],
+  [
+    "add_references",
+    async (args, access) => {
+      const { doc, references } = await writable(args, access);
+      const { change, skipped } = await addReferences(args, references);
+      const added = change.kind === "refs" ? change.items.map((i) => i.ref) : [];
+      const all = [...references, ...added];
+      const list = added.map((r) => `- [@${referenceKey(r.id, all)}] ${plain(formatReference(r))}`);
+      const notes = change.kind === "refs" ? change.items.flatMap((i) => i.notes) : [];
+      return suggest(
+        args,
+        access,
+        doc,
+        change,
+        `\n\nReferências sugeridas, com a chave para citar:\n${list.join("\n")}${notes.length ? `\n\nConfira: ${[...new Set(notes)].join("; ")}.` : ""}${skipped.length ? `\n\nJá estavam na lista e ficaram de fora:\n${skipped.map((s) => `- ${s}`).join("\n")}` : ""}`,
+      );
+    },
+  ],
+  [
+    "list_suggestions",
+    async (args, access) => {
+      const doc = await open(args, access);
+      const list = access.suggestions.of(doc.id);
+      return text(list.map((s) => `- ${s.id} (${KINDS[s.change.kind]}): ${STATUS[s.status]}.`).join("\n") || "Nenhuma sugestão desde que o Norma foi aberto.");
     },
   ],
   [
