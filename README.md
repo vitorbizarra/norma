@@ -54,6 +54,7 @@ This is the PDF Norma produces:
 - Page preview and PDF from the same engine, so they match.
 - DOCX export with Word's own heading styles, table of contents, captions and footnotes.
 - DOCX import, so you can continue a work you have already started.
+- Backup to a single `.norma` file, images and references included. It always opens as a copy and leaves your other documents alone.
 - Autosave, with documents stored only on your computer.
 - Updates from inside the app: it tells you about a new version and installs it when you ask.
 
@@ -103,7 +104,7 @@ To create the installer, run `npm run tauri build`. The first build takes a whil
 | `Ctrl+Shift+C` | Insert a citation |
 | `Ctrl+Alt+F` | Insert a footnote |
 | `Ctrl+Enter` | Page break |
-| `Ctrl+O` | Open a `.docx` |
+| `Ctrl+O` | Open a `.docx` or a `.norma` backup |
 | `Ctrl+\` | Show or hide the sidebar |
 | `Ctrl` with `+`, `-` or `0` | Zoom |
 
@@ -122,6 +123,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/abnt/` | Templates, references and citations |
 | `src/export/model.ts` | Turns the document into the model shared by PDF and DOCX |
 | `src/export/docx.ts` | Writes the DOCX |
+| `src/backup.ts` | Writes and checks the `.norma` backup |
 | `src/import/docx.ts` | Reads an existing DOCX |
 | `src-tauri/src/abnt.typ` | The ABNT layout, in Typst. It reads the text as data, never as markup |
 | `src-tauri/src/typeset.rs` | Runs Typst and returns the PDF and preview pages |
