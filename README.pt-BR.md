@@ -52,7 +52,7 @@ Este é o PDF que o Norma gera:
 - Preenchimento por DOI ou ISBN, para você revisar antes de salvar.
 - Referência cruzada a seções, figuras e tabelas. O número acompanha o item, com link no PDF e campo no Word.
 - Histórico de versões no seu computador: elas são guardadas durante a edição, ou com um nome, e dá para ver e restaurar cada uma.
-- Acesso de leitura para assistentes de IA, por MCP: vem desligado e só vale para os documentos que você liberar.
+- Acesso para assistentes de IA, por MCP: vem desligado e só vale para os documentos que você liberar. Eles leem o trabalho e, se você permitir, sugerem mudanças, que só entram quando você aceita.
 - Citações ligadas à lista de referências. Obras do mesmo autor no mesmo ano viram 2020a e 2020b.
 
 **Arquivos**
@@ -117,6 +117,13 @@ O Norma tem um servidor [Model Context Protocol](https://modelcontextprotocol.io
 | `check_document` | Aponta fontes que faltam, citações quebradas e campos vazios |
 | `lookup_reference` | Busca por DOI ou ISBN |
 | `render_pages` | Mostra até 4 páginas como imagem |
+| `edit_text` | Sugere trocar um trecho |
+| `insert_content` | Sugere parágrafos, títulos, listas, tabelas, citações e referências cruzadas |
+| `update_metadata` | Sugere mudanças no resumo, nas palavras-chave, nas siglas e nos dados da capa |
+| `add_references` | Sugere referências por campos, BibTeX, RIS, DOI ou ISBN |
+| `list_suggestions` | Diz quais sugestões foram aceitas, recusadas ou ainda esperam |
+
+As tools que sugerem mudanças dependem da opção "Pode sugerir mudanças", que vem desligada, e só funcionam no documento aberto na tela. Cada sugestão aparece ao lado do texto, para você aceitar ou recusar. O Norma guarda uma versão no histórico antes da primeira que você aceita, e `Ctrl+Z` também desfaz as mudanças no texto. As sugestões que ainda esperam são descartadas ao fechar o Norma.
 
 ### Atalhos
 
