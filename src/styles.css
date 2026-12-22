@@ -1190,6 +1190,53 @@ input[type="checkbox"] {
   }
 }
 
+/* Assistentes de IA. */
+.sidebar-assist {
+  flex-shrink: 0;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+.side-state {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--text);
+}
+.assist-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 0 0;
+  cursor: pointer;
+}
+.assist-title {
+  margin: 18px 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.import-list.assist-docs {
+  max-height: 22vh;
+}
+.assist-config {
+  overflow-x: auto;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--desk);
+  font: 12.5px/1.5 ui-monospace, Consolas, monospace;
+  user-select: text;
+}
+.assist-copied {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.assist-last {
+  margin: 14px 0 0;
+}
+
 /* Conferência das referências importadas. */
 .import-paste {
   margin-top: 14px;
