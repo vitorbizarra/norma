@@ -23,6 +23,9 @@ export function decodeImage(src: string): { ext: string; b64: string } | null {
   return m && MIME_EXT[m[1]] ? { ext: MIME_EXT[m[1]], b64: m[2] } : null;
 }
 
+/** Só olha o começo, sem percorrer a imagem inteira. */
+export const isImage = (src: string) => !!MIME_EXT[/^data:([^;]+);base64,/.exec(src)?.[1] ?? ""];
+
 /** Lê a imagem como data URL e mede o tamanho natural. */
 export function readImage(file: File): Promise<PickedImage> {
   return new Promise((resolve, reject) => {

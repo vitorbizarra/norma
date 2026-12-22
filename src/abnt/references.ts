@@ -12,6 +12,8 @@ export interface Run {
   br?: boolean;
   /** Nota de rodapé: o texto da nota, no ponto onde a chamada aparece. */
   fn?: string;
+  /** Referência cruzada: identificador do bloco para onde ela aponta. */
+  ref?: string;
 }
 
 export const REF_TYPES: { id: RefType; label: string }[] = [
