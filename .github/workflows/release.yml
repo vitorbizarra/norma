@@ -4,8 +4,12 @@ name: Release
 # installers and attach them to a draft GitHub Release for review.
 #
 # The release notes come from .github/release-notes/<tag>.md, committed before
-# tagging, and become the release body. The app has no updater, so there are no
-# signed update files here.
+# tagging, and become the release body. Their Portuguese half is what the app
+# shows when it offers the update.
+#
+# Installed copies update from latest.json, which only counts once the draft is
+# published. The packages are signed with TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD, both repository secrets.
 on:
   push:
     tags:
@@ -21,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       id: ${{ steps.release.outputs.id }}
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@v7
 
@@ -31,6 +36,34 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match app version v$version"
             exit 1
           fi
+
+      - name: Check the update signing keys
+        env:
+          PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$PRIVATE_KEY" ]; then
+            echo "::error::Missing the TAURI_SIGNING_PRIVATE_KEY secret"
+            exit 1
+          fi
+          if [ -z "$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")" ]; then
+            echo "::error::Missing the updater public key in tauri.conf.json"
+            exit 1
+          fi
+
+      - name: Read the Portuguese notes, after the "---" line
+        id: notes
+        run: |
+          file=".github/release-notes/$GITHUB_REF_NAME.md"
+          if [ ! -s "$file" ]; then
+            echo "::error::Missing release notes: $file"
+            exit 1
+          fi
+          end="notes-$(uuidgen)"
+          {
+            echo "notes<<$end"
+            tr -d '\r' < "$file" | awk 'found; /^---$/ { found = 1 }'
+            echo "$end"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create the draft release, or reuse the one from an earlier run
         id: release
@@ -103,7 +136,33 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           releaseId: ${{ needs.create-release.outputs.id }}
-          args: ${{ matrix.args }}
-          uploadUpdaterJson: false
+          # Only goes into latest.json: the release itself keeps both languages.
+          releaseBody: ${{ needs.create-release.outputs.notes }}
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
+          uploadUpdaterJson: true
+          # latest.json already carries the signatures.
+          uploadUpdaterSignatures: false
+
+  check-updater:
+    needs: [create-release, publish-tauri]
+    permissions:
+      # Drafts are only visible with write access.
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check latest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.id }}
+        run: |
+          asset=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
+            --jq '.[] | select(.name == "latest.json") | .id')
+          gh api -H "Accept: application/octet-stream" \
+            "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > latest.json
+          node .github/scripts/check-updater.mjs latest.json src-tauri/tauri.conf.json

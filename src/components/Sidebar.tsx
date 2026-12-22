@@ -16,6 +16,10 @@ interface Props {
   onImport: () => void;
   onDelete: (id: string) => void;
   onTheme: (v: ThemeChoice) => void;
+  /** Versão instalada; vazia quando o app não se atualiza. */
+  version: string;
+  newVersion?: string;
+  onUpdates: () => void;
 }
 
 const when = (ms: number) => {
@@ -26,7 +30,7 @@ const when = (ms: number) => {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 };
 
-export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onImport, onDelete, onTheme }: Props) {
+export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew, onImport, onDelete, onTheme, version, newVersion, onUpdates }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
@@ -91,6 +95,11 @@ export function Sidebar({ open, docs, currentId, theme, onToggle, onOpen, onNew,
 
       <div className="sidebar-foot">
         <ThemeSwitcher value={theme} onChange={onTheme} />
+        {version && (
+          <button type="button" className={`version-btn${newVersion ? " is-new" : ""}`} onClick={onUpdates} title="Atualizações">
+            {newVersion ? `Atualizar para a ${newVersion}` : `Versão ${version}`}
+          </button>
+        )}
       </div>
     </aside>
   );

@@ -53,6 +53,7 @@ This is the PDF Norma produces:
 - DOCX export with Word's own heading styles, table of contents, captions and footnotes.
 - DOCX import, so you can continue a work you have already started.
 - Autosave, with documents stored only on your computer.
+- Updates from inside the app: it tells you about a new version and installs it when you ask.
 
 The interface is in Portuguese, with light and dark themes.
 
@@ -74,6 +75,8 @@ The interface is in Portuguese, with light and dark themes.
 - Word breaks lines in its own way, so the DOCX can differ from the PDF by a page or so.
 - DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
 - So far, Norma has been tested only on Windows 10.
+- When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off in the version button at the bottom of the side menu.
+- Version 0.1.0 has no updater: install the next version by hand, and the following ones will come through the app.
 
 ## Running it
 
@@ -141,7 +144,11 @@ NORMA_PREVIEW_DIR=/some/folder cargo test --lib
 3. Merge into `master`, then tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 4. The release workflow builds the Windows, macOS and Linux installers and attaches them to a draft GitHub Release. Review the draft and publish it.
 
-The workflow stops if the tag does not match the app version or the notes are missing.
+The workflow stops if the tag does not match the app version, or if the notes or the signing keys are missing. Installed copies see the update only after you publish the draft, so check that the `check-updater` job passed first.
+
+#### Update signing key
+
+Updates are signed. The public key is in `src-tauri/tauri.conf.json`, and the private one is in the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets. Keep a backup of both: without them, installed copies can never be updated again. A build without a public key works normally, but does not update itself.
 
 ## License
 

@@ -46,6 +46,14 @@
       "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMxMkE0NDIzNEFDODM5QUYKUldTdk9jaEtJMFFxTVRST0RJdlRkeVlkNE9KWThPRDFoZjBwZDQ4MXZ2YmR4TDNOTTcxbVhHNXMK",
+      "endpoints": ["https://github.com/vitorbizarra/norma/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
