@@ -1227,7 +1227,7 @@ input[type="checkbox"] {
   margin-top: 0;
 }
 .settings-panel .theme-switcher {
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 @media (max-width: 640px) {
   .settings-body {
@@ -2046,32 +2046,102 @@ input[type="checkbox"] {
   gap: 8px;
 }
 
-/* Seletor de tema: claro, escuro ou o do sistema. */
+/* Seletor de tema: claro, escuro ou o do sistema, cada um com uma miniatura da janela. */
 .theme-switcher {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 .theme-switcher button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 36px;
+  display: flex;
+  flex-direction: column;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
   background: none;
   color: var(--muted);
+  text-align: left;
 }
 .theme-switcher button:hover {
-  background: var(--hover);
+  border-color: var(--faint);
   color: var(--text);
 }
-.theme-switcher button.is-active {
-  background: var(--active);
+.theme-switcher [aria-pressed="true"],
+.theme-switcher [aria-pressed="true"]:hover {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
   color: var(--text);
+}
+.theme-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+}
+.theme-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100px;
+}
+/* As cores são as de cada tema, e não as do tema em uso. */
+.theme-mini {
+  --mini-side: #f3f3f1;
+  --mini-desk: #ededeb;
+  --mini-paper: #ffffff;
+  --mini-line: #cfcfca;
+  --mini-ink: #545451;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  background: var(--mini-desk);
+}
+.theme-mini.dark {
+  --mini-side: #171718;
+  --mini-desk: #141415;
+  --mini-paper: #1f1f20;
+  --mini-line: #3b3b3e;
+  --mini-ink: #b0b0ad;
+}
+/* Em "Sistema", a segunda miniatura cobre a metade direita da primeira. */
+.theme-mini + .theme-mini {
+  clip-path: inset(0 0 0 50%);
+}
+.theme-mini i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--mini-line);
+}
+.theme-mini-side {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--mini-line);
+  background: var(--mini-side);
+}
+.theme-mini-side i:first-child,
+.theme-mini-page i:first-child {
+  width: 60%;
+  background: var(--mini-ink);
+}
+.theme-mini-page {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  margin: 14px 16% 0;
+  padding: 12px 10px;
+  border: 1px solid var(--mini-line);
+  border-bottom: 0;
+  background: var(--mini-paper);
+}
+.theme-mini-page i:last-child {
+  width: 75%;
 }
 
 @container main (max-width: 950px) {
