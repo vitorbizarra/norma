@@ -1,15 +1,21 @@
-import { Bot, Palette, X } from "lucide-react";
+import { Bot, HardDrive, Palette, RefreshCw, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
+import { inTauri } from "../api";
 import type { Assistants } from "../mcp/useAssistants";
-import type { ThemeChoice } from "../theme";
+import type { Theme } from "../theme";
 import type { DocSummary } from "../types";
+import type { Updates } from "../updates";
 import { AssistantsSettings } from "./AssistantsSettings";
 import { Dialog } from "./Dialog";
+import { StorageSettings } from "./StorageSettings";
 import { ThemeSwitcher } from "./ThemeSwitcher";
+import { UpdatesSettings } from "./UpdatesSettings";
 
 interface Props {
-  theme: ThemeChoice;
-  onTheme: (v: ThemeChoice) => void;
+  /** Seção que abre primeiro. */
+  initial?: SettingsTab;
+  theme: Theme;
+  updates: Updates;
   /** Ausente fora do aplicativo, onde assistentes não se conectam. */
   assistants?: Assistants;
   docs: DocSummary[];
@@ -21,12 +27,15 @@ interface Props {
 const TABS = [
   { id: "appearance", label: "Aparência", Icon: Palette },
   { id: "assistants", label: "Assistentes de IA", Icon: Bot },
+  { id: "storage", label: "Armazenamento", Icon: HardDrive },
+  { id: "updates", label: "Atualizações", Icon: RefreshCw },
 ] as const;
+export type SettingsTab = (typeof TABS)[number]["id"];
 
 /** Configurações do app. Cada mudança vale na hora. */
-export function SettingsDialog({ theme, onTheme, assistants, docs, current, onClose }: Props) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("appearance");
-  const tabs = TABS.filter((t) => t.id !== "assistants" || assistants);
+export function SettingsDialog({ initial = "appearance", theme, updates, assistants, docs, current, onClose }: Props) {
+  const [tab, setTab] = useState<SettingsTab>(initial);
+  const tabs = TABS.filter((t) => (t.id !== "assistants" || assistants) && (inTauri || (t.id !== "storage" && t.id !== "updates")));
 
   // As setas trocam de seção, e o Tab segue para o conteúdo dela.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -69,12 +78,12 @@ export function SettingsDialog({ theme, onTheme, assistants, docs, current, onCl
         <div key={tab} className="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-${tab}`}>
           {tab === "assistants" && assistants ? (
             <AssistantsSettings assistants={assistants} docs={docs} current={current} />
+          ) : tab === "storage" ? (
+            <StorageSettings />
+          ) : tab === "updates" ? (
+            <UpdatesSettings updates={updates} />
           ) : (
-            <>
-              <h3 className="assist-title">Tema</h3>
-              <ThemeSwitcher value={theme} onChange={onTheme} />
-              <p className="field-hint">“Sistema” acompanha o tema do computador. O PDF e o Word não mudam.</p>
-            </>
+            <ThemeSwitcher theme={theme} />
           )}
         </div>
       </div>

@@ -62,8 +62,9 @@ This is the PDF Norma produces:
 - Backup to a single `.norma` file, images and references included. It always opens as a copy and leaves your other documents alone.
 - Autosave, with documents stored only on your computer.
 - Updates from inside the app: it tells you about a new version and installs it when you ask.
+- Temporary file cleanup in the settings, without touching your documents, history or preferences.
 
-The interface is in Portuguese, with light and dark themes.
+The interface is in Portuguese, with light and dark themes. Both also come in high contrast, soft contrast and versions for color blindness (protanopia, deuteranopia and tritanopia).
 
 <table>
   <tr>
@@ -83,7 +84,7 @@ The interface is in Portuguese, with light and dark themes.
 - Word breaks lines in its own way, so the DOCX can differ from the PDF by a page or so.
 - DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
 - So far, Norma has been tested only on Windows 10.
-- When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off in the version button at the bottom of the side menu.
+- When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off under "Atualizações" in the settings, where you can also check by hand.
 - The DOI and ISBN lookup only runs when you click "Buscar", or when an assistant you allowed asks for it. Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
 - An AI assistant can send what it reads to the AI service it uses. Check whether your university allows it before you give it access to a document.
 - Version 0.1.0 has no updater: install the next version by hand, and the following ones will come through the app.
@@ -152,6 +153,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/abnt/` | Templates, references and citations |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
 | `src-tauri/src/history.rs` | Stores the version history |
+| `src-tauri/src/storage.rs` | Clears temporary files |
 | `src-tauri/src/mcp.rs` | Connects AI assistants to the open app |
 | `src/mcp/` | Answers the assistants' requests |
 | `src-tauri/src/lookup.rs` | Queries the DOI and ISBN services |

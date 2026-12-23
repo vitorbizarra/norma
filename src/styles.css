@@ -1,6 +1,8 @@
 /* Norma: interface sóbria, neutra, um único tom de destaque. */
 
-:root {
+/* Os seletores não exigem o :root para as miniaturas das configurações terem as cores do próprio tema. */
+:root,
+[data-theme="light"] {
   --bg: #fafaf9;
   --surface: #fafaf9;
   --sidebar: #f3f3f1;
@@ -15,6 +17,10 @@
   --accent: #1a1a1a;
   --accent-text: #fafaf9;
   --danger: #a33a2c;
+  --added: var(--text);
+  --found: #ffe9a3;
+  --found-current: #ffb74a;
+  --found-line: #8a5200;
   --paper: #ffffff;
   --ink: #111111;
   --cite: rgba(0, 0, 0, 0.06);
@@ -24,7 +30,7 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+[data-theme="dark"] {
   --bg: #1b1b1c;
   --surface: #1b1b1c;
   --sidebar: #171718;
@@ -39,11 +45,118 @@
   --accent: #e6e6e4;
   --accent-text: #1b1b1c;
   --danger: #e08a7c;
+  --added: var(--text);
+  --found: #ffe9a3;
+  --found-current: #ffb74a;
+  --found-line: #8a5200;
   --paper: #1f1f20;
   --ink: #dededc;
   --cite: rgba(255, 255, 255, 0.08);
   --shadow: 0 0 0 1px var(--line);
   color-scheme: dark;
+}
+
+/* Alto contraste: textos a pelo menos 7:1 e contornos a pelo menos 3:1. */
+[data-theme="light"][data-palette="contrast"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --sidebar: #ffffff;
+  --desk: #f2f2f2;
+  --text: #000000;
+  --muted: #1f1f1f;
+  --faint: #333333;
+  --line: #767676;
+  --line-strong: #3d3d3d;
+  --hover: rgba(0, 0, 0, 0.09);
+  --active: rgba(0, 0, 0, 0.16);
+  --accent: #000000;
+  --accent-text: #ffffff;
+  --danger: #8f0a18;
+  --found-line: #000000;
+  --ink: #000000;
+  --cite: rgba(0, 0, 0, 0.12);
+}
+[data-theme="dark"][data-palette="contrast"] {
+  --bg: #000000;
+  --surface: #000000;
+  --sidebar: #000000;
+  --desk: #0d0d0d;
+  --text: #ffffff;
+  --muted: #e6e6e6;
+  --faint: #d0d0d0;
+  --line: #858585;
+  --line-strong: #c4c4c4;
+  --hover: rgba(255, 255, 255, 0.14);
+  --active: rgba(255, 255, 255, 0.24);
+  --accent: #ffffff;
+  --accent-text: #000000;
+  --danger: #ffa8a3;
+  --found-line: #ffffff;
+  --paper: #000000;
+  --ink: #ffffff;
+  --cite: rgba(255, 255, 255, 0.2);
+}
+
+/* Contraste suave, para quem se incomoda com muito brilho; os textos seguem acima de 4,5:1. */
+[data-theme="light"][data-palette="soft"] {
+  --bg: #f4f1ea;
+  --surface: #f4f1ea;
+  --sidebar: #ece8df;
+  --desk: #e4dfd4;
+  --text: #3b3833;
+  --muted: #57534c;
+  --faint: #5b564e;
+  --line: #d9d3c6;
+  --line-strong: #c2bbac;
+  --accent: #3b3833;
+  --accent-text: #f4f1ea;
+  --danger: #93382b;
+  --paper: #fbf8f1;
+  --ink: #33302b;
+}
+[data-theme="dark"][data-palette="soft"] {
+  --bg: #22272e;
+  --surface: #22272e;
+  --sidebar: #1c2128;
+  --desk: #1c2128;
+  --text: #adbac7;
+  --muted: #9aa7b4;
+  --faint: #8f9caa;
+  --line: #373e47;
+  --line-strong: #444c56;
+  --accent: #adbac7;
+  --accent-text: #22272e;
+  --danger: #f0837a;
+  --paper: #2d333b;
+  --ink: #c5d1de;
+}
+
+/* Protanopia e deuteranopia: laranja e azul no lugar de vermelho e verde. */
+[data-theme="light"][data-palette="protan"] {
+  --danger: #9a4a00;
+  --added: #0550ae;
+  --found-current: #8fc1ff;
+  --found-line: #0550ae;
+}
+[data-theme="dark"][data-palette="protan"] {
+  --danger: #f0883e;
+  --added: #79c0ff;
+  --found-current: #8fc1ff;
+  --found-line: #0550ae;
+}
+
+/* Tritanopia: vermelho e azul, sem depender de amarelo contra azul. */
+[data-theme="light"][data-palette="tritan"] {
+  --danger: #b0102a;
+  --added: #0757ba;
+  --found-current: #ff9a8c;
+  --found-line: #8f0a18;
+}
+[data-theme="dark"][data-palette="tritan"] {
+  --danger: #ff7b72;
+  --added: #6cb6ff;
+  --found-current: #ff9a8c;
+  --found-line: #8f0a18;
 }
 
 * {
@@ -534,15 +647,15 @@ button {
 .find-text .fn-ref::after,
 .find-caption > * > .fig-caption .fig-input,
 .find-source > * > .fig-source .fig-input {
-  background: #ffe9a3 !important;
+  background: var(--found) !important;
   color: #111111;
 }
 .find-hit.is-current,
 .is-current-text .fn-ref::after,
 .is-current-caption > * > .fig-caption .fig-input,
 .is-current-source > * > .fig-source .fig-input {
-  background: #ffb74a !important;
-  outline: 1px solid #8a5200;
+  background: var(--found-current) !important;
+  outline: 1px solid var(--found-line);
 }
 
 .sheet-scroll {
@@ -1227,7 +1340,35 @@ input[type="checkbox"] {
   margin-top: 0;
 }
 .settings-panel .theme-switcher {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+.storage-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.storage-size {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+}
+.settings-panel .btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.storage-done {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 10px;
+}
+.storage-done:empty {
+  margin: 0;
 }
 @media (max-width: 640px) {
   .settings-body {
@@ -1431,6 +1572,7 @@ input[type="checkbox"] {
   color: var(--danger);
 }
 .suggest ins {
+  color: var(--added);
   background: var(--active);
   font-weight: 600;
   text-decoration: underline;
@@ -2031,6 +2173,9 @@ input[type="checkbox"] {
   line-height: 1.5;
   white-space: pre-wrap;
 }
+.update-after {
+  margin: 8px 0 0;
+}
 .update-progress {
   width: 100%;
   margin-bottom: 12px;
@@ -2046,32 +2191,101 @@ input[type="checkbox"] {
   gap: 8px;
 }
 
-/* Seletor de tema: claro, escuro ou o do sistema. */
+/* Seletor de tema: claro, escuro ou o do sistema, cada um com uma miniatura da janela. */
 .theme-switcher {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 .theme-switcher button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 36px;
+  display: flex;
+  flex-direction: column;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
   background: none;
   color: var(--muted);
+  text-align: left;
 }
 .theme-switcher button:hover {
-  background: var(--hover);
+  border-color: var(--faint);
   color: var(--text);
 }
-.theme-switcher button.is-active {
-  background: var(--active);
+.theme-switcher [aria-pressed="true"],
+.theme-switcher [aria-pressed="true"]:hover {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
   color: var(--text);
+}
+.theme-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  line-height: 1.3;
+}
+.theme-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100px;
+}
+.theme-mini {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  background: var(--desk);
+}
+/* Em "Sistema", a segunda miniatura cobre a metade direita da primeira. */
+.theme-mini + .theme-mini {
+  clip-path: inset(0 0 0 50%);
+}
+.theme-mini i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.theme-mini .is-title {
+  width: 60%;
+  background: var(--muted);
+}
+.theme-mini-side {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--sidebar);
+}
+.theme-mini-page {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  margin: 14px 16% 0;
+  padding: 12px 10px;
+  border: 1px solid var(--line-strong);
+  border-bottom: 0;
+  background: var(--paper);
+}
+/* As cores com significado: o que a busca achou, o que entra e o que sai. */
+.theme-mini .is-found {
+  width: 45%;
+  height: 6px;
+  background: var(--found-current);
+}
+.theme-mini .is-added {
+  background: var(--added);
+}
+.theme-mini .is-removed {
+  width: 75%;
+  background: var(--danger);
 }
 
 @container main (max-width: 950px) {

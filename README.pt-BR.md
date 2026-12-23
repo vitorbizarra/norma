@@ -62,8 +62,9 @@ Este é o PDF que o Norma gera:
 - Backup em um único arquivo `.norma`, com imagens e referências. Ele sempre abre como cópia, sem mexer nos outros documentos.
 - Salvamento automático, com os documentos guardados só no seu computador.
 - Atualização dentro do app: ele avisa quando há versão nova e instala quando você pedir.
+- Limpeza dos arquivos temporários nas configurações, sem tocar nos documentos, no histórico nem nas preferências.
 
-A interface é em português, com tema claro e escuro.
+A interface é em português, com tema claro e escuro. Os dois também têm alto contraste, contraste suave e versões para daltonismo (protanopia, deuteranopia e tritanopia).
 
 <table>
   <tr>
@@ -83,7 +84,7 @@ A interface é em português, com tema claro e escuro.
 - O Word quebra as linhas do jeito dele, então o DOCX pode variar uma página ou outra em relação ao PDF.
 - A importação de DOCX deixa de fora a capa e as demais páginas antes da introdução. O resumo é mantido, e as referências entram como texto livre.
 - Até agora, o Norma só foi testado no Windows 10.
-- Ao abrir, o Norma pergunta ao GitHub se há versão nova. Nenhum documento é enviado, e dá para desligar a verificação no botão da versão, no pé do menu lateral.
+- Ao abrir, o Norma pergunta ao GitHub se há versão nova. Nenhum documento é enviado, e dá para desligar a verificação em "Atualizações", nas configurações, onde também dá para verificar quando quiser.
 - A busca por DOI ou ISBN só acontece quando você clica em Buscar, ou quando um assistente com acesso pede. Só o código é enviado: o DOI, ao doi.org, à Crossref ou à DataCite; o ISBN, à BrasilAPI e, se ela não achar, à Open Library.
 - O assistente de IA pode enviar o que lê ao serviço de IA que ele usa. Antes de liberar um documento, confira se a sua universidade permite.
 - A versão 0.1.0 não tem atualizador: instale a próxima à mão, e as seguintes chegam pelo app.
@@ -152,6 +153,7 @@ O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tipta
 | `src/abnt/` | Modelos, referências e citações |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Leem arquivos de referências |
 | `src-tauri/src/history.rs` | Guarda o histórico de versões |
+| `src-tauri/src/storage.rs` | Limpa os arquivos temporários |
 | `src-tauri/src/mcp.rs` | Liga os assistentes de IA ao app aberto |
 | `src/mcp/` | Responde aos pedidos dos assistentes |
 | `src-tauri/src/lookup.rs` | Consulta os serviços de DOI e ISBN |

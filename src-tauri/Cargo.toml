@@ -1,6 +1,6 @@
 [package]
 name = "norma"
-version = "0.5.0"
+version = "0.6.0"
 description = "Editor de texto acadêmico com o padrão ABNT por padrão"
 authors = ["Vitor Bizarra"]
 license = "GPL-3.0-only"
@@ -34,6 +34,11 @@ tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"] }
 typst-render = "0.15.1"
 # A mesma do atualizador, para a extensão que conecta o Claude.
 zip = { version = "9", default-features = false }
+
+# As mesmas do Tauri, para limpar só o cache da janela, sem as preferências.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
 
 [profile.release]
 codegen-units = 1
