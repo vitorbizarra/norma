@@ -1353,10 +1353,11 @@ input[type="checkbox"] {
   border-radius: 6px;
 }
 .storage-size {
+  display: block;
   font-size: 18px;
   font-weight: 600;
 }
-.storage-card [aria-disabled="true"] {
+.settings-panel .btn[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
 }
@@ -2171,6 +2172,9 @@ input[type="checkbox"] {
   font-size: 13.5px;
   line-height: 1.5;
   white-space: pre-wrap;
+}
+.update-after {
+  margin: 8px 0 0;
 }
 .update-progress {
   width: 100%;

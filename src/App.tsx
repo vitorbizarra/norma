@@ -15,7 +15,7 @@ import { Dialog } from "./components/Dialog";
 import type { FindRequest } from "./components/FindBar";
 import { NewerFileDialog } from "./components/NewerFileDialog";
 import { NoteDialog } from "./components/NoteDialog";
-import { SettingsDialog } from "./components/SettingsDialog";
+import { SettingsDialog, type SettingsTab } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TemplatePicker } from "./components/TemplatePicker";
 import { docStore } from "./docStore";
@@ -25,7 +25,6 @@ import { footnoteEvents } from "./editor/nodes";
 import { toExportModel } from "./export/model";
 import { DataPanel } from "./panels/DataPanel";
 import { PreviewPanel } from "./panels/PreviewPanel";
-import { UpdateDialog } from "./components/UpdateDialog";
 import { ReferencesPanel } from "./panels/ReferencesPanel";
 import { useAssistants } from "./mcp/useAssistants";
 import { useTheme } from "./theme";
@@ -121,7 +120,8 @@ export default function App() {
   }, []);
 
   const updates = useUpdates(flush);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Seção aberta das configurações; null com elas fechadas. */
+  const [settings, setSettings] = useState<SettingsTab | null>(null);
   const assistants = useAssistants(
     {
       documents: () => docs,
@@ -134,7 +134,6 @@ export default function App() {
     },
     loaded,
   );
-  const [updatesOpen, setUpdatesOpen] = useState(false);
   const [noticeClosed, setNoticeClosed] = useState(false);
 
   useEffect(() => {
@@ -399,7 +398,7 @@ export default function App() {
     }
   };
 
-  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || settingsOpen || updatesOpen || newerFile !== null;
+  const dialogOpen = picking || !!citation || !!crossref || !!note || historyOpen || settings !== null || newerFile !== null;
   const zoomView = doc && (view === "write" || view === "preview") ? view : null;
   const { zoom, step: stepZoom, reset: resetZoom } = useZoom(dialogOpen ? null : zoomView);
 
@@ -481,9 +480,9 @@ export default function App() {
         onDelete={remove}
         version={updates.version}
         newVersion={updates.found?.version}
-        onUpdates={() => setUpdatesOpen(true)}
+        onUpdates={() => setSettings("updates")}
         assistantsOn={inTauri && assistants.on}
-        onSettings={() => setSettingsOpen(true)}
+        onSettings={() => setSettings("appearance")}
       />
 
       <main className="main">
@@ -695,18 +694,17 @@ export default function App() {
       {newerFile !== null && (
         <NewerFileDialog
           app={newerFile}
-          onUpdate={updates.version ? () => (setNewerFile(null), setUpdatesOpen(true)) : undefined}
+          onUpdate={updates.version ? () => (setNewerFile(null), setSettings("updates")) : undefined}
           onClose={() => setNewerFile(null)}
         />
       )}
-      {settingsOpen && (
-        <SettingsDialog theme={theme} assistants={inTauri ? assistants : undefined} docs={docs} current={doc?.id} onClose={() => setSettingsOpen(false)} />
+      {settings && (
+        <SettingsDialog initial={settings} theme={theme} updates={updates} assistants={inTauri ? assistants : undefined} docs={docs} current={doc?.id} onClose={() => setSettings(null)} />
       )}
-      {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
-      {updates.found && !updatesOpen && !noticeClosed && (
+      {updates.found && settings === null && !noticeClosed && (
         <div className="update-notice" role="status">
           <span>O Norma {updates.found.version} está disponível.</span>
-          <button type="button" className="btn primary" onClick={() => (setNoticeClosed(true), setUpdatesOpen(true))}>
+          <button type="button" className="btn primary" onClick={() => (setNoticeClosed(true), setSettings("updates"))}>
             Ver novidades
           </button>
           <button type="button" className="btn" onClick={() => setNoticeClosed(true)}>
