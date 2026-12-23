@@ -62,7 +62,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<View>("write");
   const [sidebarOpen, setSidebarOpen] = useState(localStorage.getItem("norma.sidebar") !== "closed");
-  const [theme, setTheme] = useTheme();
+  const theme = useTheme();
   const [picking, setPicking] = useState(false);
   const [citation, setCitation] = useState<CitationState>(null);
   const [crossref, setCrossref] = useState<CrossrefState>(null);
@@ -700,7 +700,7 @@ export default function App() {
         />
       )}
       {settingsOpen && (
-        <SettingsDialog theme={theme} onTheme={setTheme} assistants={inTauri ? assistants : undefined} docs={docs} current={doc?.id} onClose={() => setSettingsOpen(false)} />
+        <SettingsDialog theme={theme} assistants={inTauri ? assistants : undefined} docs={docs} current={doc?.id} onClose={() => setSettingsOpen(false)} />
       )}
       {updatesOpen && <UpdateDialog updates={updates} onClose={() => setUpdatesOpen(false)} />}
       {updates.found && !updatesOpen && !noticeClosed && (

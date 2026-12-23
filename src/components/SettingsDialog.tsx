@@ -2,7 +2,7 @@ import { Bot, HardDrive, Palette, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { inTauri } from "../api";
 import type { Assistants } from "../mcp/useAssistants";
-import type { ThemeChoice } from "../theme";
+import type { Theme } from "../theme";
 import type { DocSummary } from "../types";
 import { AssistantsSettings } from "./AssistantsSettings";
 import { Dialog } from "./Dialog";
@@ -10,8 +10,7 @@ import { StorageSettings } from "./StorageSettings";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 interface Props {
-  theme: ThemeChoice;
-  onTheme: (v: ThemeChoice) => void;
+  theme: Theme;
   /** Ausente fora do aplicativo, onde assistentes não se conectam. */
   assistants?: Assistants;
   docs: DocSummary[];
@@ -27,7 +26,7 @@ const TABS = [
 ] as const;
 
 /** Configurações do app. Cada mudança vale na hora. */
-export function SettingsDialog({ theme, onTheme, assistants, docs, current, onClose }: Props) {
+export function SettingsDialog({ theme, assistants, docs, current, onClose }: Props) {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("appearance");
   const tabs = TABS.filter((t) => (t.id !== "assistants" || assistants) && (t.id !== "storage" || inTauri));
 
@@ -75,11 +74,7 @@ export function SettingsDialog({ theme, onTheme, assistants, docs, current, onCl
           ) : tab === "storage" ? (
             <StorageSettings />
           ) : (
-            <>
-              <h3 className="assist-title">Tema</h3>
-              <ThemeSwitcher value={theme} onChange={onTheme} />
-              <p className="field-hint">“Sistema” acompanha o tema do computador. O PDF e o Word não mudam.</p>
-            </>
+            <ThemeSwitcher theme={theme} />
           )}
         </div>
       </div>
