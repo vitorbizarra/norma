@@ -1229,6 +1229,33 @@ input[type="checkbox"] {
 .settings-panel .theme-switcher {
   margin-bottom: 12px;
 }
+.storage-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.storage-size {
+  font-size: 18px;
+  font-weight: 600;
+}
+.storage-card [aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.storage-done {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 10px;
+}
+.storage-done:empty {
+  margin: 0;
+}
 @media (max-width: 640px) {
   .settings-body {
     grid-template-columns: minmax(0, 1fr);

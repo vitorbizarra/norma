@@ -35,6 +35,11 @@ typst-render = "0.15.1"
 # A mesma do atualizador, para a extensão que conecta o Claude.
 zip = { version = "9", default-features = false }
 
+# As mesmas do Tauri, para limpar só o cache da janela, sem as preferências.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
 [profile.release]
 codegen-units = 1
 lto = true

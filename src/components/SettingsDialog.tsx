@@ -1,10 +1,12 @@
-import { Bot, Palette, X } from "lucide-react";
+import { Bot, HardDrive, Palette, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
+import { inTauri } from "../api";
 import type { Assistants } from "../mcp/useAssistants";
 import type { ThemeChoice } from "../theme";
 import type { DocSummary } from "../types";
 import { AssistantsSettings } from "./AssistantsSettings";
 import { Dialog } from "./Dialog";
+import { StorageSettings } from "./StorageSettings";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 interface Props {
@@ -21,12 +23,13 @@ interface Props {
 const TABS = [
   { id: "appearance", label: "Aparência", Icon: Palette },
   { id: "assistants", label: "Assistentes de IA", Icon: Bot },
+  { id: "storage", label: "Armazenamento", Icon: HardDrive },
 ] as const;
 
 /** Configurações do app. Cada mudança vale na hora. */
 export function SettingsDialog({ theme, onTheme, assistants, docs, current, onClose }: Props) {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("appearance");
-  const tabs = TABS.filter((t) => t.id !== "assistants" || assistants);
+  const tabs = TABS.filter((t) => (t.id !== "assistants" || assistants) && (t.id !== "storage" || inTauri));
 
   // As setas trocam de seção, e o Tab segue para o conteúdo dela.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -69,6 +72,8 @@ export function SettingsDialog({ theme, onTheme, assistants, docs, current, onCl
         <div key={tab} className="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-${tab}`}>
           {tab === "assistants" && assistants ? (
             <AssistantsSettings assistants={assistants} docs={docs} current={current} />
+          ) : tab === "storage" ? (
+            <StorageSettings />
           ) : (
             <>
               <h3 className="assist-title">Tema</h3>

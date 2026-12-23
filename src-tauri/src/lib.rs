@@ -1,6 +1,7 @@
 mod history;
 mod lookup;
 mod mcp;
+mod storage;
 mod typeset;
 mod updater;
 
@@ -178,6 +179,8 @@ pub fn run() {
             mcp::mcp_render,
             mcp::mcp_command,
             mcp::mcp_connect,
+            storage::temp_size,
+            storage::temp_clear,
             updater::updates_available,
             updater::check_update,
             updater::download_update,

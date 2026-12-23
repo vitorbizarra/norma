@@ -160,6 +160,11 @@ export async function lookupWork(kind: "doi" | "isbn", code: string): Promise<Lo
   return kind === "doi" ? invoke("lookup_doi", { doi: code }) : invoke("lookup_isbn", { isbn: code });
 }
 
+/** Bytes ocupados pelo cache e por instaladores antigos. */
+export const tempSize = () => invoke<number>("temp_size");
+/** Apaga esses arquivos; documentos, histórico e preferências ficam. */
+export const clearTemp = () => invoke<{ freed: number; left: number }>("temp_clear");
+
 export interface UpdateInfo {
   version: string;
   notes: string;

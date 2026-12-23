@@ -2806,6 +2806,8 @@ dependencies = [
  "typst-pdf",
  "typst-render",
  "typst-svg",
+ "webview2-com",
+ "windows-core",
  "zip",
 ]
 
