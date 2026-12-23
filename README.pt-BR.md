@@ -64,7 +64,7 @@ Este é o PDF que o Norma gera:
 - Atualização dentro do app: ele avisa quando há versão nova e instala quando você pedir.
 - Limpeza dos arquivos temporários nas configurações, sem tocar nos documentos, no histórico nem nas preferências.
 
-A interface é em português, com tema claro e escuro.
+A interface é em português, com tema claro e escuro. Os dois também têm alto contraste, contraste suave e versões para daltonismo (protanopia, deuteranopia e tritanopia).
 
 <table>
   <tr>

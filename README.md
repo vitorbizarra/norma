@@ -64,7 +64,7 @@ This is the PDF Norma produces:
 - Updates from inside the app: it tells you about a new version and installs it when you ask.
 - Temporary file cleanup in the settings, without touching your documents, history or preferences.
 
-The interface is in Portuguese, with light and dark themes.
+The interface is in Portuguese, with light and dark themes. Both also come in high contrast, soft contrast and versions for color blindness (protanopia, deuteranopia and tritanopia).
 
 <table>
   <tr>
