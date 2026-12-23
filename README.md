@@ -62,6 +62,7 @@ This is the PDF Norma produces:
 - Backup to a single `.norma` file, images and references included. It always opens as a copy and leaves your other documents alone.
 - Autosave, with documents stored only on your computer.
 - Updates from inside the app: it tells you about a new version and installs it when you ask.
+- Temporary file cleanup in the settings, without touching your documents, history or preferences.
 
 The interface is in Portuguese, with light and dark themes.
 
@@ -152,6 +153,7 @@ Norma is built with [Tauri 2](https://tauri.app), React, [TipTap](https://tiptap
 | `src/abnt/` | Templates, references and citations |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Read reference files |
 | `src-tauri/src/history.rs` | Stores the version history |
+| `src-tauri/src/storage.rs` | Clears temporary files |
 | `src-tauri/src/mcp.rs` | Connects AI assistants to the open app |
 | `src/mcp/` | Answers the assistants' requests |
 | `src-tauri/src/lookup.rs` | Queries the DOI and ISBN services |

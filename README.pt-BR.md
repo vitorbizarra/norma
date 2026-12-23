@@ -62,6 +62,7 @@ Este é o PDF que o Norma gera:
 - Backup em um único arquivo `.norma`, com imagens e referências. Ele sempre abre como cópia, sem mexer nos outros documentos.
 - Salvamento automático, com os documentos guardados só no seu computador.
 - Atualização dentro do app: ele avisa quando há versão nova e instala quando você pedir.
+- Limpeza dos arquivos temporários nas configurações, sem tocar nos documentos, no histórico nem nas preferências.
 
 A interface é em português, com tema claro e escuro.
 
@@ -152,6 +153,7 @@ O Norma é feito com [Tauri 2](https://tauri.app), React, [TipTap](https://tipta
 | `src/abnt/` | Modelos, referências e citações |
 | `src/import/bibtex.ts`, `src/import/ris.ts` | Leem arquivos de referências |
 | `src-tauri/src/history.rs` | Guarda o histórico de versões |
+| `src-tauri/src/storage.rs` | Limpa os arquivos temporários |
 | `src-tauri/src/mcp.rs` | Liga os assistentes de IA ao app aberto |
 | `src/mcp/` | Responde aos pedidos dos assistentes |
 | `src-tauri/src/lookup.rs` | Consulta os serviços de DOI e ISBN |
