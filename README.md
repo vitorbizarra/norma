@@ -84,7 +84,7 @@ The interface is in Portuguese, with light and dark themes. Both also come in hi
 - Word breaks lines in its own way, so the DOCX can differ from the PDF by a page or so.
 - DOCX import skips the cover and the other pages before the introduction. The abstract is kept, and references come in as free text.
 - So far, Norma has been tested only on Windows 10.
-- When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off in the version button at the bottom of the side menu.
+- When it opens, Norma asks GitHub whether there is a new version. No document is sent, and you can turn the check off under "Atualizações" in the settings, where you can also check by hand.
 - The DOI and ISBN lookup only runs when you click "Buscar", or when an assistant you allowed asks for it. Only the code is sent: a DOI goes to doi.org, Crossref or DataCite; an ISBN goes to BrasilAPI and, if it has no match, to Open Library.
 - An AI assistant can send what it reads to the AI service it uses. Check whether your university allows it before you give it access to a document.
 - Version 0.1.0 has no updater: install the next version by hand, and the following ones will come through the app.

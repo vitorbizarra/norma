@@ -84,7 +84,7 @@ A interface é em português, com tema claro e escuro. Os dois também têm alto
 - O Word quebra as linhas do jeito dele, então o DOCX pode variar uma página ou outra em relação ao PDF.
 - A importação de DOCX deixa de fora a capa e as demais páginas antes da introdução. O resumo é mantido, e as referências entram como texto livre.
 - Até agora, o Norma só foi testado no Windows 10.
-- Ao abrir, o Norma pergunta ao GitHub se há versão nova. Nenhum documento é enviado, e dá para desligar a verificação no botão da versão, no pé do menu lateral.
+- Ao abrir, o Norma pergunta ao GitHub se há versão nova. Nenhum documento é enviado, e dá para desligar a verificação em "Atualizações", nas configurações, onde também dá para verificar quando quiser.
 - A busca por DOI ou ISBN só acontece quando você clica em Buscar, ou quando um assistente com acesso pede. Só o código é enviado: o DOI, ao doi.org, à Crossref ou à DataCite; o ISBN, à BrasilAPI e, se ela não achar, à Open Library.
 - O assistente de IA pode enviar o que lê ao serviço de IA que ele usa. Antes de liberar um documento, confira se a sua universidade permite.
 - A versão 0.1.0 não tem atualizador: instale a próxima à mão, e as seguintes chegam pelo app.
